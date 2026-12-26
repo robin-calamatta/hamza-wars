@@ -54,8 +54,8 @@ export class Host {
   command(o, m, id) {
     if (o < 0) return; const s = this.sim, ok = Number.isFinite, ids = Array.isArray(m.u) ? m.u.slice(0, 120) : null, live = s.b[o].alive;
     if (m.c === 'haz' && ok(m.x) && ok(m.y)) return s.hazard(o, m.x, m.y); if (!live) return;
-    if (m.c === 'move' && ids && ok(m.x) && ok(m.y)) { const b = Number.isInteger(m.b) && s.b[m.b] && s.b[m.b].alive && !s.ally(o, m.b) ? m.b : -1; s.order(o, ids, m.x, m.y, b); }
-    else if (m.c === 'mass' && Number.isInteger(m.b)) s.mass(o, m.b, m.s !== 0); else if (m.c === 'core') { s.b[o].stream = -1; s.order(o, null, s.map.w / 2, s.map.h / 2); } else if (m.c === 'home') { s.b[o].stream = -1; s.order(o, null, ...s.rally(s.b[o])); }
+    if (m.c === 'move' && ids && ok(m.x) && ok(m.y)) { const b = Number.isInteger(m.b) && s.b[m.b] && s.b[m.b].alive && !s.ally(o, m.b) ? m.b : -1; s.order(o, ids, m.x, m.y, b, m.r === 1); }
+    else if (m.c === 'mass' && Number.isInteger(m.b)) s.mass(o, m.b, m.s !== 0); else if (m.c === 'massat' && ok(m.x) && ok(m.y)) s.massAt(o, Math.max(1, Math.min(s.map.w - 1, m.x)), Math.max(1, Math.min(s.map.h - 1, m.y)), m.s !== 0); else if (m.c === 'core') { s.b[o].stream = -1; s.order(o, null, s.map.w / 2, s.map.h / 2); } else if (m.c === 'home') { s.b[o].stream = -1; s.order(o, null, ...s.rally(s.b[o]), -1, true); }
     else if (m.c === 'power') { if (!s.power(o, ok(m.x) ? m.x : undefined, ok(m.y) ? m.y : undefined) && s.b[o].power >= 1) this.send([id], { k: 'no', why: RACES[s.b[o].race].power[0] === 'cannon' ? 'No units near your bunker to launch' : 'You can\'t go there' }); } else if (m.c === 'load') s.load(o); else if (m.c === 'unload') s.unload(o);
   }
   change(m) { const s = this.set; if (m.map === 'auto' || MAPS.some((q) => q.id === m.map)) s.map = m.map; if (MODES[m.mode]) s.mode = m.mode; if (SKILL[m.skill]) s.skill = m.skill; if ([0, 2, 3, 4].includes(m.teams) && m.teams !== s.teams) { s.teams = m.teams; this.players.forEach((p, i) => { p.team = m.teams ? i % m.teams : 0; }); } if (Number.isInteger(m.bots)) s.bots = Math.max(this.players.length < 2 ? 1 : 0, Math.min(20 - this.players.length, m.bots)); this.changed(); }

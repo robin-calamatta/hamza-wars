@@ -1,0 +1,8 @@
+// Checks the order rules: fight on the way, run, MASS to a spot, and old units staying as they are after a level up.
+import assert from 'node:assert'; import { Sim, stat } from '../src/sim.js';
+const make = () => { const s = new Sim({ map: 'alley', seed: 5, players: [0, 1].map((i) => ({ id: 'p' + i, name: 'P' + i, race: i ? 6 : 5, col: i, bot: false })) }); s.units.clear(); s.b.forEach((b) => { b.spawn = 1e9; b.inside = []; }); return s; };
+const run = (s, t) => { for (let i = 0; i < t * 20; i++) s.tick(0.05); }, X = (s) => s.map.w / 2, Y = (s) => s.map.h / 2;
+for (const flee of [false, true]) { const s = make(), me = Array.from({ length: 6 }, (_, i) => s.add(0, 25, X(s) - 24, Y(s) + i - 3)), foe = s.add(1, 30, X(s) - 8, Y(s)); foe.mh = foe.hp = 900; foe.stun = 99; s.order(0, null, X(s) + 14, Y(s), -1, flee); run(s, 6); const at = me[0].x - X(s); if (flee) assert(at > 5, 'running units should pass by, at ' + at); else { assert(at < 0, 'attacking units should stop and fight, at ' + at); assert(foe.hp < 900); run(s, 25); assert(foe.hp <= 0 && [...s.units.values()].some((u) => u.x > X(s) + 9), 'they carry on after winning'); } }
+{ const s = make(); s.b[0].spawn = 0; s.massAt(0, X(s), Y(s) + 9, true); run(s, 25); const l = s.mine(0); assert(l.length > 3 && l.filter((u) => Math.hypot(u.x - X(s), u.y - Y(s) - 9) < 8).length > 2, 'new units join a MASS spot'); }
+{ const s = make(), u = s.add(0, 25, 20, 20); s.credit(0, 20); assert.equal(s.b[0].tier, 1); assert.equal(u.k, 25); s.b[0].spawn = 0; run(s, 0.2); assert(s.mine(0).some((q) => stat(q.k).tier === 1) && s.mine(0).some((q) => stat(q.k).tier === 0), 'old and new levels together'); }
+console.log('orders ok');

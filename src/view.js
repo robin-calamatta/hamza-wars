@@ -166,7 +166,7 @@ export class View {
       else if (k === 'pulse') { this.wave(a, b, c * 1.1, new THREE.Color('#ff7a2b'), 0.9); this.boom(a, b, c * 0.6, 1); } else if (k === 'arc') { const col = new THREE.Color(RACES[f].c[2]); this.beam(a, 1.2, b, c, 1.2, d, col, 0.06, 0.16, 0.7); }
       else if (k === 'shot') this.gun(a, b, c, d); else if (k === 'pow') this.power(a, b, c, d); else if (k === 'fling') { const col = RGB[f]; this.bolts.push({ x: a, h: 1.5, y: b, tx: c, th: 1, ty: d, col, w: 0.4, l: 1.4, sp: 34, arc: 7 }); }
       else if (k === 'hack') { this.beam(a, 0, b, a, 6, b, new THREE.Color('#2bff88'), 0.3, 0.5); this.puff(a, 1.2, b, new THREE.Color('#2bff88'), 12, 3, 0.5, 0.7, 1); }
-      else if (k === 'evo') { const q = this.bases[a]; if (!q) continue; const col = new THREE.Color(RACES[q.race].c[2]); this.wave(q.x, q.y, 11, col, 1); this.beam(q.x, 0, q.y, q.x, 26, q.y, col, 1.1, 0.9); for (const u of this.vis.values()) if (u.o === a && !u.dead) { u.pop = 0; this.puff(u.x, 1, u.y, col, 5, 2.5, 0.6, 0.6, 2); } }
+      else if (k === 'evo') { const q = this.bases[a]; if (!q) continue; const col = new THREE.Color(RACES[q.race].c[2]); this.wave(q.x, q.y, 11, col, 1); this.beam(q.x, 0, q.y, q.x, 26, q.y, col, 1.1, 0.9); this.puff(q.x, 2, q.y, col, 50, 8, 1, 1, 4); }
       else if (k === 'down') { const q = this.bases[a]; if (!q) continue; for (let i = 0; i < 5; i++) setTimeout(() => this.boom(q.x + (Math.random() - 0.5) * 6, q.y + (Math.random() - 0.5) * 6, 4 + i * 0.6, 1, true), i * 170); this.shake = 1; this.noise('down', 0, q.x, q.y); }
       else if (k === 'ready') { const q = this.bases[a]; if (q) this.wave(q.x, q.y, 6.5, new THREE.Color(RACES[q.race].c[2]), 0.8); }
     } }

@@ -18,11 +18,12 @@ phone is a commander. No TV? **Play now** on the front page fills a map with com
 | | Phone | Computer |
 | --- | --- | --- |
 | Select | Drag a box, or tap a unit (twice for all of that type) | Drag a box |
-| Send | Tap the ground or a bunker | Right-click |
-| Everyone at once | MASS | M |
+| Send | Tap anywhere. Units fight whatever they meet on the way | Right-click |
+| Run instead of fight | Fight / Run button | R |
+| Everyone at once | MASS, then tap anywhere on the map | M |
 | Power | The round button | Q |
 | Load or unload a garrison bunker | Load | E |
-| Look around | Two fingers, or drag on the little map | Scroll, arrow keys, Space for home |
+| Look around | Two fingers, the Pan button, or drag on the little map | Scroll, arrow keys, Space for home |
 
 TV keys: `F` full screen, `M` music, `Enter` start.
 
@@ -50,7 +51,7 @@ First-time setup in the Cloudflare dashboard, under Workers & Pages:
 1. Create a **Worker** from this repo, named `hamza-wars`. Deploy command `npx wrangler deploy`, no build command.
 2. Then create a **Pages** project from this repo, named `hamzawars`. Root directory `pages`, output directory `public`, no build command.
 
-After changing files the app keeps offline, raise the version (`hw-2`) in `public/sw.js`.
+After changing files the app keeps offline, raise the version (`hw-3`) in `public/sw.js`.
 
 ## Where things are
 

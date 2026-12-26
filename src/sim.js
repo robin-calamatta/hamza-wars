@@ -14,7 +14,7 @@ const soft = (t) => { const m = t / 60; return 0.2 + 0.06 * m + 0.045 * m * m; }
 const EDGE = { MR: 1.35, RF: 1.4, FM: 1.35, MF: 0.75 };
 const COST = { splash: 0.86, chain: 0.86, snipe: 0.9, leech: 0.92, heal: 1, boom: 1.04, split: 0.96, siege: 1.05, slow: 1, shock: 0.95, knock: 1, burn: 0.95, swift: 1.0, dodge: 0.95, tough: 0.95, leap: 1.02, rage: 0.98, regen: 1 };
 // Small per-race corrections, tuned by test/sim.mjs so no race runs away with it.
-export const TUNE = {"shogun":0.874,"drak":0.904,"hex":1.035,"spore":0.889,"gutter":0.851,"vanta":0.954,"rust":1.066,"glass":0.926,"chrono":1.173,"chitin":1.028,"pyre":0.903,"mirage":1.126,"bass":1.122,"ghost":0.941,"blood":1.13,"circus":1.07,"saint":0.876,"atom":0.969,"howl":0.882,"nomad":1.111,"deep":0.987,"cryo":1,"null":1.093,"volt":1.017,"grave":1.142};
+export const TUNE = {"saint":0.799,"pyre":0.806,"volt":0.984,"blood":1.085,"glass":0.899,"shogun":0.814,"spore":0.845,"grave":1.127,"atom":0.947,"vanta":0.955,"drak":0.932,"ghost":0.916,"hex":1.012,"null":1.073,"deep":1.007,"chitin":1.021,"bass":1.16,"mirage":1.187,"cryo":1.021,"rust":1.082,"circus":1.177,"chrono":1.212,"howl":0.965,"nomad":1.182,"gutter":0.93};
 
 const STATS = TYPES.map((u) => {
   const r = ROLE[u.role], lvl = 1.24 ** u.tier, c = COST[u.trait] || 1;
@@ -43,15 +43,18 @@ export class Sim {
     const mul = TUNE[s.id] || 1, u = { i, o, k, f: -1, x, y, a: 0, hp: s.hp * mul, mh: s.hp * mul, cd: this.R() * 0.5, tg: 0, scan: this.R() * 0.4, m: 0, gx: 0, gy: 0, gb: -1, slow: 0, stun: 0, buff: 0, arm: 0, burn: 0, bo: -1, inf: 0, io: -1, leap: 0, life: 0, atk: 0, ...extra };
     this.units.set(i, u); return u;
   }
+  room(b) { return Math.round(this.cap * (1 + 0.12 * b.tier)); } // each level also makes the army bigger, so there is space for the new units
   pop(o) { let n = 0; for (const u of this.units.values()) if (u.o === o && !u.life) n += STATS[u.k].w; for (const g of this.b[o].inside) n += STATS[g.k].w; return n; }
   mine(o) { const a = []; for (const u of this.units.values()) if (u.o === o) a.push(u); return a; }
 
   // ---------- orders ----------
-  order(o, ids, x, y, gb = -1) { const n = ids ? new Set(ids) : null; let c = 0; const all = this.mine(o).filter((u) => !n || n.has(u.i)), side = Math.ceil(Math.sqrt(all.length));
+  // Orders are attack moves: units stop to fight whatever they meet, then carry on. With run, they keep going and only shoot in passing.
+  order(o, ids, x, y, gb = -1, run = false) { const n = ids ? new Set(ids) : null; let c = 0; const all = this.mine(o).filter((u) => !n || n.has(u.i)), side = Math.ceil(Math.sqrt(all.length));
     x = Math.max(1, Math.min(this.map.w - 1, x)); y = Math.max(1, Math.min(this.map.h - 1, y));
-    for (const u of all) { u.m = gb >= 0 ? 2 : 1; u.gb = gb; u.gx = x; u.gy = y; u.ox = gb >= 0 ? 0 : (c % side - (side - 1) / 2) * 1.3; u.oy = gb >= 0 ? 0 : (Math.floor(c / side) - (side - 1) / 2) * 1.3; u.tg = 0; c++; } return c; }
+    for (const u of all) { u.m = gb >= 0 ? 2 : 1; u.run = run ? 1 : 0; u.near = 0; u.gb = gb; u.gx = x; u.gy = y; u.ox = gb >= 0 ? 0 : (c % side - (side - 1) / 2) * 1.3; u.oy = gb >= 0 ? 0 : (Math.floor(c / side) - (side - 1) / 2) * 1.3; u.tg = 0; c++; } return c; }
   mass(o, target, stream) { const b = this.b[target], me = this.b[o]; if (!b || !b.alive || !me.alive) return; me.stream = stream && target !== o ? target : -1;
     if (this.ally(o, target)) { const [x, y] = this.rally(b); return this.order(o, null, x, y); } return this.order(o, null, b.x, b.y, target); }
+  massAt(o, x, y, stream) { const b = this.b[o]; if (!b.alive) return; b.stream = stream ? -2 : -1; b.sx = x; b.sy = y; return this.order(o, null, x, y); }
   load(o) { const b = this.b[o]; if (RACES[b.race].kind !== 'garrison' || !b.alive) return; const near = this.mine(o).filter((u) => !u.life && Math.hypot(u.x - b.x, u.y - b.y) < 14).sort((p, q) => (STATS[q.k].role === 'R') - (STATS[p.k].role === 'R'));
     for (const u of near) { if (b.inside.length >= GARRISON) break; b.inside.push({ k: u.k, f: u.f, hp: u.hp / u.mh, cd: 0 }); this.units.delete(u.i); } }
   unload(o) { const b = this.b[o]; b.inside.forEach((g, i) => { const u = this.add(o, g.k, b.x + Math.cos(i) * 4.5, b.y + Math.sin(i) * 4.5); u.f = g.f; u.hp = u.mh * g.hp; if (RACES[b.race].id === 'howl') u.buff = 5; }); b.inside = []; }
@@ -128,9 +131,7 @@ export class Sim {
     if (by >= 0 && !this.ally(by, u.o)) this.credit(by, s.w * (u.life ? 0.4 : 1) * (1 + 0.3 * Math.max(0, s.tier - this.b[by].tier)) * (u.o === this.king ? 1.5 : 1));
   }
   credit(o, n) { const b = this.b[o]; if (!b.alive) return; b.kills += n; while (b.tier < 4 && b.kills >= EVOLVE[b.tier + 1]) { b.tier++; b['t' + b.tier] = this.t; this.ev.push(['evo', o, b.tier]);
-    for (const u of this.mine(o)) if (STATS[u.k].race === b.race && !u.life) { // the army changes on the spot
-      const k = b.race * 5 + b.tier, r = u.hp / u.mh, mul = TUNE[STATS[k].id] || 1, keep = Math.min(1, STATS[u.k].w / STATS[k].w); u.k = k; u.mh = STATS[k].hp * mul; u.hp = u.mh * Math.max(r, 0.6); u.tg = 0; if (this.R() > keep) this.units.delete(u.i); }
-    for (const g of b.inside) g.k = b.race * 5 + b.tier; } }
+    } } // everyone already on the field stays as they are; new units arrive at the new level
   down(b, by) { b.alive = false; b.hp = 0; b.downAt = this.t; b.inside = []; b.haz = 5; this.ev.push(['down', b.i, by ?? -1]); if (by >= 0) { this.credit(by, 15); this.mend(this.b[by], 600); this.b[by].score++; } for (const u of this.mine(b.i)) { this.units.delete(u.i); this.ev.push(['die', u.i, u.o]); } for (const q of this.b) if (q.stream === b.i) q.stream = -1; }
 
   strike(u, s, tx, ty, target, mult = 1) { // target: a unit, or { base }
@@ -169,9 +170,9 @@ export class Sim {
     const was = b.power; b.power = Math.min(1, b.power + dt / (r.kind === 'power' ? 48 : 75)); if (was < 1 && b.power >= 1) this.ev.push(['ready', b.i]);
     // Units appear by themselves. Whoever is behind gets them faster, and so does whoever holds the core.
     const lead = Math.max(...this.b.map((q) => (q.alive ? q.tier : 0))), rate = (1.55 + n * 0.05) * (b.bot ? 1 / this.cfg.skill : 1) / (1 + 0.14 * (lead - b.tier) + (this.core.by === b.team ? 0.25 : 0));
-    b.spawn -= dt; if (b.spawn <= 0) { if (this.pop(b.i) + tier.w <= this.cap) { const [x, y] = this.rally(b), a = this.R() * 6.28, u = this.add(b.i, b.race * 5 + b.tier, b.x + (x - b.x) * 0.55 + Math.cos(a), b.y + (y - b.y) * 0.55 + Math.sin(a)); b.spawn += rate * tier.w;
+    b.spawn -= dt; if (b.spawn <= 0) { if (this.pop(b.i) + tier.w <= this.room(b)) { const [x, y] = this.rally(b), a = this.R() * 6.28, u = this.add(b.i, b.race * 5 + b.tier, b.x + (x - b.x) * 0.55 + Math.cos(a), b.y + (y - b.y) * 0.55 + Math.sin(a)); b.spawn += rate * tier.w;
         if (this.fusion) { u.f = b.race * 5 + ((b.tier + 1 + ((this.R() * 4) | 0)) % 5); if (u.f % 5 > b.tier + 1) u.f = b.race * 5 + (b.tier ? b.tier - 1 : 1); u.mh *= 1.3; u.hp = u.mh; }
-        const q = b.stream >= 0 && this.b[b.stream]; if (q && q.alive) { u.m = 2; u.gb = q.i; u.gx = q.x; u.gy = q.y; u.ox = u.oy = 0; } else { u.m = 1; u.gx = x + Math.cos(a) * 3; u.gy = y + Math.sin(a) * 3; u.ox = u.oy = 0; } } else b.spawn = 0.5; }
+        const q = b.stream >= 0 && this.b[b.stream]; if (q && q.alive) { u.m = 2; u.gb = q.i; u.gx = q.x; u.gy = q.y; u.ox = u.oy = 0; } else if (b.stream === -2) { u.m = 1; u.gx = b.sx; u.gy = b.sy; u.ox = Math.cos(a) * 3; u.oy = Math.sin(a) * 3; } else { u.m = 1; u.gx = x + Math.cos(a) * 3; u.gy = y + Math.sin(a) * 3; u.ox = u.oy = 0; } } else b.spawn = 0.5; }
     this.guns(b, r, dt); if (b.bot) this.brain(b, dt);
   }
   guns(b, r, dt) {
@@ -207,8 +208,8 @@ export class Sim {
     // A plain move order beats chasing: you can pull troops out of a fight.
     const ds = has ? Math.hypot(tx - u.x, ty - u.y) - gap : 1e9, gx = u.m === 2 && this.b[u.gb] ? this.b[u.gb].x : u.gx + (u.ox || 0), gy = u.m === 2 && this.b[u.gb] ? this.b[u.gb].y : u.gy + (u.oy || 0), dg = u.m ? Math.hypot(gx - u.x, gy - u.y) : 0;
     if (u.m === 2 && !this.b[u.gb].alive) { const q = this.b[u.gb]; u.m = 1; u.gx = q.x; u.gy = q.y; }
-    if (u.m === 1 && dg < 1.2) u.m = 0; if (u.m === 1 && dg < 5) { u.near = (u.near || 0) + dt; if (u.near > 3) { u.m = 0; u.near = 0; } } else u.near = 0;
-    const flee = u.m === 1 && dg > 4;
+    if (u.m === 1 && dg < 1.2) u.m = 0; if (u.m === 1 && dg < 5 && !has) { u.near = (u.near || 0) + dt; if (u.near > 3) { u.m = 0; u.near = 0; } } else if (!has) u.near = 0;
+    const flee = u.m === 1 && u.run && dg > 4;
     if (has && ds <= range) { u.a = Math.atan2(tx - u.x, ty - u.y); u.atk = 1; if (u.cd <= 0) { u.cd = s.every / (u.buff > 0 ? 1.2 : 1); this.strike(u, s, tx, ty, e || { base: b }); if (fused && (e ? e.hp > 0 : 1)) this.strike(u, fused, tx, ty, e || { base: b }, 0.55); if (u.hp <= 0) return; } if (flee) [vx, vy] = this.heading(u, gx, gy); }
     else if (has && !flee) { if (s.trait === 'leap' && u.leap <= 0 && ds < 7 && ds > 1.5) { u.leap = 5; const n = 6, q = Math.max(0, ds - 0.6); for (let i = 0; i < n; i++) this.step(u, (tx - u.x) / (ds + gap) * q / n, (ty - u.y) / (ds + gap) * q / n); u.cd = 0; } else [vx, vy] = this.heading(u, tx, ty); }
     else if (u.m) [vx, vy] = this.heading(u, gx, gy);
@@ -241,7 +242,7 @@ export class Sim {
       if (['bless', 'rage', 'howl'].includes(id)) go = big || (b.atk && mine.filter((u) => u.atk).length > 5); else if (id === 'raise') go = big || this.dead.length > 6; else if (id === 'swarm' || id === 'eggs') go = big || force > 5; else if (id === 'rewind' || id === 'scrap') go = b.hp < b.max * 0.7; else if (id === 'move') go = false;
       else if (id === 'cannon') { const q = this.b[b.stream]; if (q && q.alive) { const a = Math.atan2(b.y - q.y, b.x - q.x); this.power(b.i, q.x + Math.cos(a) * 6, q.y + Math.sin(a) * 6); } go = false; }
       if (go) this.power(b.i); }
-    if (near.length >= 6 && near.length > mine.filter((u) => Math.hypot(u.x - b.x, u.y - b.y) < 14).length * 0.7 && b.atk) { b.atk = 0; b.stream = -1; this.order(b.i, null, ...this.rally(b)); return; }
+    if (near.length >= 6 && near.length > mine.filter((u) => Math.hypot(u.x - b.x, u.y - b.y) < 14).length * 0.7 && b.atk) { b.atk = 0; b.stream = -1; this.order(b.i, null, ...this.rally(b), -1, true); return; }
     if (force >= this.cap * 0.55 || (b.atk && force > this.cap * 0.2)) { if (b.atk && b.stream >= 0 && this.b[b.stream].alive && this.R() < 0.85) { for (const u of mine) if (!u.m && !u.tg) this.order(b.i, [u.i], this.b[b.stream].x, this.b[b.stream].y, b.stream); return; }
       if (this.R() < (this.cfg.mode === 'core' ? 0.6 : 0.15) && this.core.by !== b.team) { b.stream = -1; b.atk = 0; this.order(b.i, null, this.map.w / 2, this.map.h / 2); return; }
       const l = this.b.filter((q) => q.alive && !this.ally(b.i, q.i)).map((q) => [Math.hypot(q.x - b.x, q.y - b.y) * (0.6 + 0.6 * q.hp / q.max) * (0.6 + this.R() * 0.8) * (q.i === this.king ? 0.8 : 1), q]).sort((p, q) => p[0] - q[0]); if (l.length) { this.mass(b.i, l[0][1].i, true); b.atk = 1; } }
