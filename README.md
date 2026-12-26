@@ -50,7 +50,7 @@ First-time setup in the Cloudflare dashboard, under Workers & Pages:
 1. Create a **Worker** from this repo, named `hamza-wars`. Deploy command `npx wrangler deploy`, no build command.
 2. Then create a **Pages** project from this repo, named `hamzawars`. Root directory `pages`, output directory `public`, no build command.
 
-After changing files the app keeps offline, raise `hw-1` in `public/sw.js`.
+After changing files the app keeps offline, raise the version (`hw-2`) in `public/sw.js`.
 
 ## Where things are
 
@@ -63,8 +63,14 @@ After changing files the app keeps offline, raise `hw-1` in `public/sw.js`.
 | `src/view.js` | The 3D renderer, animation and effects |
 | `src/host.js` | Lobby and match flow, for the TV and for solo play |
 | `src/tv.js`, `src/play.js`, `src/home.js` | The three screens |
+| `src/audio.js` | Music, and playing the recorded sounds |
+| `public/snd` | One sound pack per race: voices, weapons, deaths and power |
+| `tools/cast.py`, `tools/make_sounds.py` | Who voices each unit, what they say, and how every sound is made |
 | `worker/index.js` | Passes messages between the TV and the phones |
 | `test/sim.mjs` | `npm test` plays full matches between computer players |
 
 The TV runs the whole battle and the server only passes messages, so it fits easily in the free plan. TV browsers can be slow: the
 game lowers its own detail to keep up, and a laptop on HDMI looks best.
+
+Voices were made with the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) speech model (Apache 2.0), with each unit's voice blended from two of its
+actors. Weapons, creatures and explosions are synthesised from scratch by `tools/make_sounds.py`.
