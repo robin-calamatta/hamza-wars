@@ -2,6 +2,7 @@
 import { Sim } from './sim.js';
 import { RACES, COLORS } from './races.js';
 import { MAPS, mapFor } from './maps.js';
+import { VERSION } from './version.js';
 
 const BOTS = ['Zero', 'Nyx', 'Bolt', 'Vex', 'Rook', 'Juno', 'Moth', 'Kilo', 'Echo', 'Sable', 'Pixel', 'Onyx', 'Dash', 'Fuse', 'Lynx', 'Orbit', 'Tusk', 'Wisp', 'Gage', 'Cinder'];
 // Match formats. 2x2 means two teams of two. Empty places are filled by computer players.
@@ -14,15 +15,16 @@ export const SKILL = { easy: ['Easy', 0.72], normal: ['Normal', 1], hard: ['Hard
 export class Host {
   constructor(send, saved) { // send(ids | null for everyone, message)
     this.send = send; this.players = []; this.set = { map: 'auto', mode: 'last', fmt: 'ffa', teams: 0, bots: 3, skill: 'normal' }; this.phase = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.on = {}; this.watchers = new Set();
-    if (saved) { Object.assign(this, { players: saved.players.map((p) => ({ ...p, conn: false, off: Date.now() })), set: saved.set, phase: saved.phase, results: saved.results }); if (saved.sim) { this.sim = Sim.load(saved.sim); this.setup = this.sim.setup(); } if (this.phase === 'count') this.phase = 'lobby'; }
+    if (saved) { // a battle saved by another version can't be carried on, so that goes back to the lobby with the same players
+      const same = saved.v === VERSION; Object.assign(this, { players: saved.players.map((p) => ({ ...p, team: p.team || 0, conn: false, off: Date.now() })), set: { ...this.set, ...saved.set }, phase: same ? saved.phase : 'lobby', results: same ? saved.results : undefined }); if (!FORMATS.some(([k]) => k === this.set.fmt)) this.set.fmt = 'ffa'; this.set.teams = places(this.set.fmt)?.t || 0; if (same && saved.sim) { this.sim = Sim.load(saved.sim); this.setup = this.sim.setup(); } if (this.phase === 'count') this.phase = 'lobby'; }
   }
-  save() { return { players: this.players, set: this.set, phase: this.phase, results: this.results, sim: this.sim && this.phase === 'battle' ? this.sim.save() : null }; }
+  save() { return { v: VERSION, players: this.players, set: this.set, phase: this.phase, results: this.results, sim: this.sim && this.phase === 'battle' ? this.sim.save() : null }; }
   // ---------- lobby ----------
   vip() { return this.players.find((p) => p.conn) || null; }
   freeCol() { return COLORS.map((_, i) => i).filter((i) => !this.players.some((p) => p.col === i)); }
   size() { const f = places(this.set.fmt); return f ? f.all : Math.max(2, Math.min(20, this.players.length + this.set.bots)); }
   mapId() { const n = this.size(), ok = mapFor(n); if (this.set.map !== 'auto') { const m = MAPS.find((q) => q.id === this.set.map); if (m && m.max >= n) return m.id; } return null; }
-  lobby() { const v = this.vip(); return { k: 'lobby', phase: this.phase, vip: v?.id, set: { ...this.set, map: this.set.map !== 'auto' && !this.mapId() ? 'auto' : this.set.map }, size: this.size(), players: this.players.map((p) => ({ id: p.id, name: p.name, race: p.race, col: p.col, team: p.team, ready: p.ready, conn: p.conn })) }; }
+  lobby() { const v = this.vip(); return { k: 'lobby', v: VERSION, phase: this.phase, vip: v?.id, set: { ...this.set, map: this.set.map !== 'auto' && !this.mapId() ? 'auto' : this.set.map }, size: this.size(), players: this.players.map((p) => ({ id: p.id, name: p.name, race: p.race, col: p.col, team: p.team, ready: p.ready, conn: p.conn })) }; }
   changed() { this.send(null, this.lobby()); this.on.change?.(); }
   join(id, m) {
     let p = this.players.find((q) => q.id === id); const name = String(m.name || '').replace(/[<>\n\r]/g, '').trim().slice(0, 12) || 'Player';
@@ -45,7 +47,7 @@ export class Host {
   gone(id) { const p = this.players.find((q) => q.id === id); this.watchers.delete(id); if (p) { p.conn = false; p.off = Date.now(); this.changed(); } }
   here(ids) { for (const p of this.players) { const on = ids.includes(p.id); if (p.conn && !on) { p.conn = false; p.off = Date.now(); } } this.send(null, { k: 'hello' }); this.changed(); }
   message(id, m) {
-    if (!m || typeof m !== 'object') return; if (m.c === 'in') return this.send([id], { k: 'hello' }); if (m.c === 'gone') return this.gone(id); if (m.c === 'join') return this.join(id, m);
+    if (!m || typeof m !== 'object') return; if (m.c === 'in') return this.send([id], { k: 'hello' }); if (m.c === 'gone') return this.gone(id); if (m.c === 'join') { if (m.v !== VERSION) this.on.other?.(); return this.join(id, m); }
     const p = this.players.find((q) => q.id === id); if (!p) return; const boss = this.vip()?.id === id;
     if (this.phase === 'lobby') {
       if (m.c === 'pick') { if (Number.isInteger(m.race) && RACES[m.race]) p.race = m.race; if (Number.isInteger(m.col) && this.freeCol().includes(m.col)) p.col = m.col; if (Number.isInteger(m.team) && m.team >= 0 && m.team < this.set.teams && this.players.filter((q) => q !== p && q.team === m.team).length < (places(this.set.fmt)?.n ?? 0)) p.team = m.team; }

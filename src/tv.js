@@ -22,9 +22,9 @@ async function boot() {
 }
 function start(saved) {
   host = new Host((ids, m) => { if (!net) return; if (m instanceof ArrayBuffer) net.send(m); else if (ids) net.send(JSON.stringify({ to: ids, d: JSON.stringify(m) })); else net.send(m); }, saved);
-  Object.assign(host.on, { change() { if (host.phase === 'lobby') lobby(); else if (host.phase === 'end') footer(); }, joined() { snd.sfx('join'); }, count: intro, battle() { info = host.sim.info(); view.info(info); $('.intro')?.remove(); hud(); }, setup() { labels.build(host.setup); }, snap(b) { view.snap(b); }, info(i) { info = i; view.info(i); hudUpdate(); }, events(l) { view.events(l); snd.events(l, -1, info); for (const e of l) if (e[0] === 'evo') snd.voice(host.setup.players[e[1]].race * LEVELS + e[2], 's', 0.95); for (const e of l) { const n = newsText(e, host.setup); if (n) feed(n); } }, note(t) { feed({ t, c: 8 }); }, end: results });
+  Object.assign(host.on, { change() { if (host.phase === 'lobby') lobby(); else if (host.phase === 'end') footer(); }, joined() { snd.sfx('join'); }, count: intro, battle() { info = host.sim.info(); view.info(info); $('.intro')?.remove(); hud(); }, setup() { labels.build(host.setup); }, snap(b) { view.snap(b); }, info(i) { info = i; view.info(i); hudUpdate(); }, events(l) { view.events(l); snd.events(l, -1, info); for (const e of l) if (e[0] === 'evo') snd.voice(host.setup.players[e[1]].race * LEVELS + e[2], 's', 0.95); for (const e of l) { const n = newsText(e, host.setup); if (n) feed(n); } }, note(t) { feed({ t, c: 8 }); }, end: results, other: () => fresh() });
   net = new Net(`/ws/${room.code}?role=tv&key=${room.key}`, { open() {}, message(m) { if (m.k === 'here') host.here(m.ids); else if (m.from) host.message(m.from, m.m); }, error() { sessionStorage.removeItem('hw:tv'); location.reload(); } });
-  setInterval(() => { try { sessionStorage.setItem('hw:tv', JSON.stringify({ at: Date.now(), room, host: host.save() })); } catch { /* too big or private */ } }, 4000);
+  const keep = () => { try { sessionStorage.setItem('hw:tv', JSON.stringify({ at: Date.now(), room, host: host.save() })); } catch { /* too big or private */ } }; setInterval(keep, 4000); addEventListener('pagehide', keep);
   if (host.phase === 'battle') { view.setMatch(host.setup); labels.build(host.setup); snd.load(host.setup.players.map((p) => RACES[p.race].id)); info = host.sim.info(); view.info(info); hud(); } else if (host.phase === 'end') results(); else lobby(true);
   // A worker keeps time, so the battle goes on even when this tab is in the background.
   let t = performance.now(); const beat = () => { const n = performance.now(); host.tick(n - t); if (demo && !document.hidden) demoStep((n - t) / 1000); t = n; }; try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'], { type: 'text/javascript' }))); w.onmessage = beat; } catch { setInterval(beat, 25); }
@@ -55,5 +55,5 @@ function footer() { const f = $('footer'); if (f && screen === 'end') f.innerHTM
 
 let last = performance.now(); function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000); last = t; view.frame(dt); if (screen === 'battle' || screen === 'intro') labels.update(info); } requestAnimationFrame(loop);
 window.hw = { view, get host() { return host; }, get room() { return room; } };
-keepFresh(() => host?.phase === 'lobby' && !host.players.some((p) => p.conn), false);
+const fresh = keepFresh(() => host?.phase === 'lobby' || host?.phase === 'end', false); // the room and everyone in it come back after the reload
 boot();

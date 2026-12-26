@@ -6,6 +6,7 @@ import { Net, store, myId } from './net.js';
 import { Host, MODES, SKILL, FORMATS, places } from './host.js';
 import { Sound } from './audio.js';
 import { keepFresh } from './update.js';
+import { VERSION } from './version.js';
 import { $, esc, clock, LOGO, colVars, Labels, MiniMap, podium, newsText } from './hud.js';
 
 const q = new URLSearchParams(location.search), solo = q.has('solo'), id = solo ? 'solo' : myId(), app = $('#app'), touch = matchMedia('(pointer:coarse)').matches;
@@ -39,13 +40,15 @@ function connect() {
   net?.close(); joined = false; ui.innerHTML = '<div class="card enter"><p>Connecting…</p></div>'; history.replaceState(null, '', '/play?c=' + code);
   net = new Net(`/ws/${code}?role=phone&id=${id}`, { open() { $('#net').hidden = true; hello(); }, close() { $('#net').hidden = false; $('#net').textContent = 'Reconnecting…'; }, message: handle, binary(b) { if (setup && view?.map) view.snap(b); }, error(w) { net = null; joinScreen({ noroom: 'No game with that code. Check the TV.', full: 'That game is full.', elsewhere: 'You opened the game somewhere else. Join again to play here.' }[w] || 'Could not connect. Try again.'); } });
 }
-const hello = () => send({ c: 'join', name: store.get('name', 'Player'), race, col: store.get('col', -1) });
+const hello = () => send({ c: 'join', name: store.get('name', 'Player'), race, col: store.get('col', -1), v: VERSION });
+// The TV and the phones must run the same version, or the phones can't read what the TV sends.
+function sameVersion(v) { let e = $('#old'); if (v === VERSION) return e?.remove(); fresh(); if (!e) { e = document.createElement('div'); e.id = 'old'; e.innerHTML = '<b>Refresh the TV page</b><p>The TV is still running a different version of the game, so units won\u2019t show here. Reload the page on the TV and you will be back in by yourself.</p>'; document.body.append(e); } }
 function startSolo(n) {
   const old = store.get('solo-set'); host = new Host((ids, m) => { if (ids && !ids.includes(id)) return; if (m instanceof ArrayBuffer) { if (setup && view?.map) view.snap(m); } else handle(m); }); if (old) Object.assign(host.set, { fmt: 'ffa' }, old); host.set.teams = places(host.set.fmt)?.t || 0; host.join(id, { name: n, race, col: store.get('col', -1) }); let t = performance.now(); setInterval(() => { const now = performance.now(); if (!document.hidden) host.tick(now - t); t = now; }, 25);
 }
 function handle(m) {
   if (m.k === 'hello') hello(); else if (m.k === 'tv') { tvOn = m.on; $('#net').hidden = !!m.on; $('#net').textContent = 'The TV has gone. Waiting for it to come back…'; if (m.on) hello(); }
-  else if (m.k === 'lobby') { lob = m; joined = true; const p = mine(); if (p && screen !== 'race') race = p.race; if (m.phase === 'lobby') { if (screen !== 'lobby') lobbyScreen(); else lobbyUpdate(); } else if (m.phase === 'end' && screen === 'end') endButtons(); if (solo) store.set('solo-set', m.set); }
+  else if (m.k === 'lobby') { if (!solo) sameVersion(m.v); lob = m; joined = true; const p = mine(); if (p && screen !== 'race') race = p.race; if (m.phase === 'lobby') { if (screen !== 'lobby') lobbyScreen(); else lobbyUpdate(); } else if (m.phase === 'end' && screen === 'end') endButtons(); if (solo) store.set('solo-set', m.set); }
   else if (m.k === 'start') begin(m); else if (m.k === 'info') { const o = info; info = m.i; view?.info(info); if (screen === 'battle') hudUpdate(o); } else if (m.k === 'ev') events(m.l); else if (m.k === 'no') { say(m.why); buzz(40); } else if (m.k === 'note') say(m.t); else if (m.k === 'end') endScreen(m.results);
   else if (m.k === 'full') joinScreen('That game is full.'); else if (m.k === 'kicked') { net?.close(); joinScreen('The host removed you from the game.'); } else if (m.k === 'watch') { watching = true; ui.innerHTML = '<div class="card enter"><h2>Battle in progress</h2><p>Watch the TV. You are in for the next one.</p></div>'; }
 }
@@ -142,7 +145,7 @@ let last = performance.now(), nm = 0;
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000); last = t; if (!view || !['lobby', 'battle', 'end'].includes(screen) || document.hidden) return; if (screen === 'battle' && keys.size) { const v = view.look.d * 0.9 * dt; if (keys.has('arrowleft') || keys.has('a')) view.look.x -= v; if (keys.has('arrowright') || keys.has('d')) view.look.x += v; if (keys.has('arrowup') || keys.has('w')) view.look.y -= v; if (keys.has('arrowdown') || keys.has('s')) view.look.y += v; clampLook(); }
   if (screen === 'lobby') view.spin(dt); view.frame(dt); if (screen === 'battle' && info) { labels.update(info); nm += dt; if (nm > 0.1) { nm = 0; const box2 = $('.massbox'); if (box2.hidden) { mini.size(innerWidth < 700 ? Math.min(148, innerWidth * 0.36) : 230); mini.draw(view, setup, info, me, false, lastTarget, spot); } else { bigMini.size(Math.min(560, innerWidth - 32, innerHeight * (innerHeight < 500 ? 0.62 : 0.4) * view.map.w / view.map.h)); bigMini.draw(view, setup, info, me, true, lastTarget, spot); } } } }
 requestAnimationFrame(loop);
-keepFresh(() => !['battle'].includes(screen));
+const fresh = keepFresh(() => !['battle'].includes(screen));
 if (navigator.wakeLock) document.addEventListener('pointerdown', () => navigator.wakeLock.request('screen').catch(() => {}), { once: true });
 window.hw = { get view() { return view; }, get info() { return info; }, get host() { return host; }, get me() { return me; }, units, act, massTo }; // handy in the console, and for the tests
 if (solo) { if (store.get('name')) startSolo(store.get('name')); else joinScreen(); } else if (code && store.get('name')) connect(); else joinScreen();
