@@ -1,0 +1,5 @@
+// Bundles the three screens and stamps them with a version made from their contents, so phones know when there is something new.
+import { build } from 'esbuild'; import { createHash } from 'node:crypto'; import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+const files = [...readdirSync('src').filter((f) => f !== 'version.js').map((f) => 'src/' + f), ...readdirSync('public/css').map((f) => 'public/css/' + f), 'public/index.html', 'public/play.html', 'public/tv.html', 'public/snd/index.json'].sort(), h = createHash('sha256'); for (const f of files) h.update(f).update(readFileSync(f)); const v = h.digest('hex').slice(0, 10);
+writeFileSync('src/version.js', `export const VERSION = '${v}';\n`); writeFileSync('public/version.json', JSON.stringify({ v })); writeFileSync('public/sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__VERSION__', v));
+rmSync('public/js', { recursive: true, force: true }); await build({ entryPoints: ['src/tv.js', 'src/play.js', 'src/home.js'], bundle: true, minify: true, format: 'esm', target: 'es2020', outdir: 'public/js', logLevel: 'info' }); console.log('version', v);

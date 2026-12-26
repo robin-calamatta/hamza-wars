@@ -7,11 +7,11 @@
 A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft bunker maps. The TV is the battlefield and every
 phone is a commander. No TV? **Play now** on the front page fills a map with computer players.
 
-- 25 races, each with its own bunker, power and five levels of unit (125 units)
+- 25 races, each with its own bunker, power, hero and ten levels of unit (250 units, 25 heroes)
 - 12 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
 - Fusion rounds, bounties, a core worth holding, trains, folding bridges, acid and meteors
-- Last bunker standing or King of the Core, with or without teams
+- Last bunker standing or King of the Core, free for all, in teams from 1v1 to 10v10, or everyone against the computer
 
 ## Controls
 
@@ -22,6 +22,7 @@ phone is a commander. No TV? **Play now** on the front page fills a map with com
 | Run instead of fight | Fight / Run button | R |
 | Everyone at once | MASS, then tap anywhere on the map | M |
 | Power | The round button | Q |
+| Hero | Hero to select them, the gold button for their ability | H, F |
 | Load or unload a garrison bunker | Load | E |
 | Look around | Two fingers, the Pan button, or drag on the little map | Scroll, arrow keys, Space for home |
 
@@ -48,10 +49,11 @@ Both are connected to this repo, so **`git push` to `main` deploys**. To deploy 
 
 First-time setup in the Cloudflare dashboard, under Workers & Pages:
 
-1. Create a **Worker** from this repo, named `hamza-wars`. Deploy command `npx wrangler deploy`, no build command.
+1. Create a **Worker** from this repo, named `hamza-wars`. Deploy command `npx wrangler deploy`, build command `npm run build`.
 2. Then create a **Pages** project from this repo, named `hamzawars`. Root directory `pages`, output directory `public`, no build command.
 
-After changing files the app keeps offline, raise the version (`hw-3`) in `public/sw.js`.
+Phones that installed the app update themselves: `npm run build` stamps a version from the files, and the app checks it whenever it
+starts or comes back online. It never interrupts a battle.
 
 ## Where things are
 
@@ -64,6 +66,7 @@ After changing files the app keeps offline, raise the version (`hw-3`) in `publi
 | `src/view.js` | The 3D renderer, animation and effects |
 | `src/host.js` | Lobby and match flow, for the TV and for solo play |
 | `src/tv.js`, `src/play.js`, `src/home.js` | The three screens |
+| `src/update.js`, `scripts/build.mjs` | Version stamp and self-updating |
 | `src/audio.js` | Music, and playing the recorded sounds |
 | `public/snd` | One sound pack per race: voices, weapons, deaths and power |
 | `tools/cast.py`, `tools/make_sounds.py` | Who voices each unit, what they say, and how every sound is made |

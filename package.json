@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "esbuild src/tv.js src/play.js src/home.js --bundle --minify --format=esm --target=es2020 --outdir=public/js",
+    "build": "node scripts/build.mjs",
     "dev": "wrangler dev",
     "party": "node scripts/party.mjs",
     "deploy": "wrangler deploy",

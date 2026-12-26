@@ -1,4 +1,4 @@
-// Every race: its colours, its bunker, its power and five levels of unit.
+// Every race: its colours, its bunker, its power and ten levels of unit.
 //
 // A unit is [name, role, weight, trait, body, options]
 //   role   M melee, R ranged, F flying
@@ -35,6 +35,11 @@ export const RACES = [
       ['Isotope Bruiser', 'M', 1.5, 'tough', 'hum', { h: 'dome', w: 'fists', b: 1.5, x: ['pads', 'core'] }],
       ['Rad Mortar', 'R', 1.5, 'splash', 'crawler', { w: 'mortar' }],
       ['Fallout Bomber', 'F', 1.5, 'splash', 'ship', { t: 'bomber' }],
+      ['Geiger Hound', 'M', 1, 'swift', 'beast', { h: 'mask', x: ['plates', 'tailspike'] }],
+      ['Halflife Sniper', 'R', 1.5, 'snipe', 'hum', { h: 'mask', w: 'longrifle', x: ['cape', 'pack'] }],
+      ['Waste Golem', 'M', 2, 'burn', 'golem', { h: 'dome', x: ['barrels'] }],
+      ['Uranium Eye', 'F', 1.5, 'chain', 'orbital', {}],
+      ['Meltdown Tank', 'R', 2.5, 'splash', 'tank', { w: 'gun', x: ['stacks'] }],
       ['Reactor Walker', 'R', 3, 'boom', 'mech', { w: 'cannon', x: ['core', 'stack'] }]] },
   { id: 'grave', name: 'Grave Protocol', blurb: 'Undead, networked, and never fully offline.', c: ['#4d5a52', '#cfc7a8', '#58ffb0'], kind: 'power',
     bunker: 'Mausoleum Server', power: ['raise', 'Raise Dead', 'The recently killed near your bunker rise as yours.'], units: [
@@ -42,6 +47,11 @@ export const RACES = [
       ['Bone Gunner', 'R', 1, 'slow', 'hum', { h: 'skull', w: 'rifle', x: ['ribs'] }],
       ['Wire Ghoul', 'M', 1, 'leap', 'beast', { h: 'skull', x: ['spikes'], thin: 1 }],
       ['Banshee', 'F', 1, 'shock', 'ghost', { h: 'skull', x: ['hair'] }],
+      ['Crypt Crawler', 'M', 1.5, 'slow', 'spider', { h: 'skull' }],
+      ['Plague Doctor', 'R', 1.5, 'burn', 'hum', { h: 'beak', w: 'staff', x: ['robe', 'cape'] }],
+      ['Bone Drake', 'F', 2, 'slow', 'dragon', { bone: 1 }],
+      ['Hearse', 'R', 2, 'split', 'cart', { w: 'coffin' }],
+      ['Reaper', 'M', 2, 'leech', 'hum', { h: 'hood', w: 'scythe', s: 1.2, x: ['robe', 'cape'] }],
       ['Lich Mainframe', 'R', 2.5, 'chain', 'ghost', { h: 'skull', x: ['crown', 'orbit', 'staff'], s: 1.35 }]] },
   { id: 'drak', name: 'Drakari', blurb: 'Dragonkin raised on molten chrome.', c: ['#7a2f22', '#d08a3c', '#ff7a1a'], kind: 'garrison',
     bunker: 'Hatchery Nest', power: ['breath', 'Dragon Breath', 'Fire pours out in every direction.'], units: [
@@ -49,6 +59,11 @@ export const RACES = [
       ['Spitter', 'R', 1, 'burn', 'beast', { h: 'dragon', x: ['frill', 'neck'] }],
       ['Scaleguard', 'M', 1.5, 'tough', 'hum', { h: 'dragon', w: 'spear', b: 1.4, x: ['shield', 'tail', 'pads'] }],
       ['Wyvern', 'F', 1.5, 'burn', 'dragon', {}],
+      ['Ember Shaman', 'R', 1.5, 'heal', 'hum', { h: 'dragon', w: 'staff', x: ['robe', 'tail'] }],
+      ['Basilisk', 'M', 1.5, 'shock', 'snake', { h: 'dragon', x: ['spikes'] }],
+      ['Drake Lancer', 'M', 2, 'siege', 'centaur', { h: 'dragon', w: 'spear', x: ['pads'] }],
+      ['Magma Turtle', 'M', 2, 'tough', 'turtle', { x: ['volcano'] }],
+      ['Storm Drake', 'F', 2, 'chain', 'dragon', { s: 1.2, x: ['horns'] }],
       ['Chrome Dragon', 'F', 3, 'splash', 'dragon', { s: 1.6, chrome: 1, x: ['horns', 'legs'] }]] },
   { id: 'hex', name: 'Hexwing', blurb: 'A machine mind that is mostly propellers.', c: ['#3c4654', '#e8edf2', '#39d5ff'], kind: 'turret', gun: 'homing',
     bunker: 'Drone Hive', power: ['swarm', 'Swarm', 'Eight temporary drones burst out of the hive.'], units: [
@@ -56,6 +71,11 @@ export const RACES = [
       ['Laser Wasp', 'F', 0.75, 'swift', 'wasp', {}],
       ['Landmine Bot', 'M', 1, 'boom', 'crawler', { w: 'mine' }],
       ['Sniper Drone', 'F', 1, 'snipe', 'drone', { n: 3, x: ['barrel'] }],
+      ['Spider Bot', 'M', 1.5, 'leap', 'spider', { w: 'gun' }],
+      ['Missile Drone', 'F', 1.5, 'splash', 'drone', { n: 6, x: ['barrel'] }],
+      ['Rail Walker', 'R', 2, 'snipe', 'mech', { w: 'cannon' }],
+      ['Orbital Eye', 'F', 2, 'chain', 'orbital', { x: ['ring'] }],
+      ['Carrier', 'F', 2.5, 'split', 'blimp', { x: ['deck'] }],
       ['Gunship', 'F', 3, 'splash', 'ship', { t: 'gunship' }]] },
   { id: 'saint', name: 'Chrome Saints', blurb: 'Warrior monks who polish their halos.', c: ['#aab2b8', '#d8b45a', '#ffe9a8'], kind: 'garrison',
     bunker: 'Neon Cathedral', power: ['bless', 'Blessing', 'Heals and shields all your units.'], units: [
@@ -63,6 +83,11 @@ export const RACES = [
       ['Censer Gunner', 'R', 1, 'heal', 'hum', { h: 'hood', w: 'cannon', x: ['robe', 'halo'] }],
       ['Templar', 'M', 1.5, 'tough', 'hum', { h: 'helm', w: 'sword', b: 1.25, x: ['shield', 'cape', 'pads'] }],
       ['Cherub Drone', 'F', 0.75, 'heal', 'drone', { n: 0, x: ['wings', 'halo'] }],
+      ['Bell Ringer', 'M', 1.5, 'shock', 'hum', { h: 'hood', w: 'hammer', x: ['robe', 'pads'] }],
+      ['Confessor', 'R', 1.5, 'burn', 'hum', { h: 'helm', w: 'flamer', x: ['robe', 'tanks', 'halo'] }],
+      ['Paladin', 'M', 2, 'tough', 'centaur', { h: 'helm', w: 'sword', x: ['shield', 'cape', 'pads'] }],
+      ['Stained Golem', 'M', 2, 'heal', 'golem', { h: 'helm', x: ['glass'] }],
+      ['Ophanim', 'F', 2, 'chain', 'wheel', {}],
       ['Seraph Mech', 'F', 3, 'chain', 'hum', { h: 'helm', w: 'sword', b: 1.3, s: 1.5, x: ['wings3', 'halo', 'pads'], fly: 1 }]] },
   { id: 'gutter', name: 'Gutter Kings', blurb: 'Rulers of everything you threw away.', c: ['#6e4a2f', '#8a8f8c', '#ffb02e'], kind: 'garrison',
     bunker: 'Scrapyard Fort', power: ['scrap', 'Weld It', 'Repairs the bunker and armours nearby units.'], units: [
@@ -70,6 +95,11 @@ export const RACES = [
       ['Nail Gunner', 'R', 1, 'slow', 'hum', { h: 'goggles', w: 'rifle', x: ['pack'] }],
       ['Chainsaw Biker', 'M', 1.5, 'swift', 'bike', { x: ['saw'] }],
       ['Wrecking Ball', 'M', 2, 'knock', 'ball', { x: ['spikes'] }],
+      ['Junk Dog', 'M', 1, 'swift', 'beast', { h: 'saw', x: ['plates', 'tailspike'], s: 0.95 }],
+      ['Pipe Bomber', 'R', 1.5, 'splash', 'hum', { h: 'goggles', w: 'clubs', x: ['tanks', 'pipes'] }],
+      ['Scrap Copter', 'F', 1.5, 'knock', 'copter', {}],
+      ['Magnet Crane', 'R', 2, 'knock', 'cart', { w: 'crane' }],
+      ['Trash Compactor', 'M', 2.5, 'siege', 'tank', { w: 'bucket', x: ['stacks'] }],
       ['Junk Titan', 'M', 3, 'siege', 'hum', { h: 'slot', w: 'hammer', b: 1.7, s: 1.6, x: ['pads', 'pipes', 'core'] }]] },
   { id: 'shogun', name: 'Iron Shoguns', blurb: 'Old honour, new alloys.', c: ['#8c1f26', '#22262b', '#ff4d5e'], kind: 'garrison',
     bunker: 'Steel Pagoda', power: ['volley', 'Arrow Storm', 'A storm of rail arrows lands around the bunker.'], units: [
@@ -77,6 +107,11 @@ export const RACES = [
       ['Rail Archer', 'R', 1, 'snipe', 'hum', { h: 'kasa', w: 'bow', x: ['cape'] }],
       ['Shadow Ninja', 'M', 0.75, 'leap', 'hum', { h: 'ninja', w: 'blades', x: ['scarf'], s: 0.92 }],
       ['Kite Rider', 'F', 1, 'dodge', 'glider', { t: 'kite' }],
+      ['Naginata Guard', 'M', 1.5, 'tough', 'hum', { h: 'kabuto', w: 'spear', x: ['skirt', 'pads'] }],
+      ['War Drummer', 'R', 1.5, 'heal', 'hum', { h: 'kasa', w: 'clubs', x: ['banners', 'gear'] }],
+      ['Horse Archer', 'R', 1.5, 'swift', 'centaur', { h: 'kasa', w: 'bow', x: ['cape'] }],
+      ['Rocket Cart', 'R', 2, 'splash', 'cart', { w: 'rockets' }],
+      ['Paper Dragon', 'F', 2, 'burn', 'eel', { s: 1.25, h: 'dragon' }],
       ['Ronin Mech', 'M', 3, 'splash', 'hum', { h: 'kabuto', w: 'katana', b: 1.35, s: 1.65, x: ['pads', 'banners', 'skirt'] }]] },
   { id: 'nomad', name: 'Dust Nomads', blurb: 'Home is wherever the engine stops.', c: ['#a17a4a', '#5a4632', '#ffcf5c'], kind: 'garrison',
     bunker: 'Land Crawler', power: ['move', 'Relocate', 'Tap anywhere open and the whole bunker drives there.', 1], units: [
@@ -84,6 +119,11 @@ export const RACES = [
       ['Harpooner', 'R', 1, 'slow', 'hum', { h: 'wrap', w: 'harpoon', x: ['cape'] }],
       ['Buggy', 'R', 1.5, 'swift', 'buggy', {}],
       ['Glider', 'F', 1, 'splash', 'glider', { t: 'delta' }],
+      ['Hunting Falcon', 'F', 1, 'swift', 'bird', { s: 0.8 }],
+      ['Dune Marksman', 'R', 1.5, 'snipe', 'hum', { h: 'wrap', w: 'longrifle', x: ['cape', 'scarf'] }],
+      ['Sand Strider', 'R', 1.5, 'slow', 'spider', { w: 'gun', tall: 1 }],
+      ['Flame Truck', 'R', 2, 'burn', 'buggy', { rig: 1, x: ['flame'] }],
+      ['Sand Worm', 'M', 2.5, 'leap', 'worm', {}],
       ['War Rig', 'R', 3, 'tough', 'buggy', { rig: 1 }]] },
   { id: 'circus', name: 'Red Circus', blurb: 'The show is mandatory.', c: ['#c22b34', '#f1e6cf', '#ff5fa2'], kind: 'garrison',
     bunker: 'Big Top', power: ['cannon', 'Human Cannon', 'Tap a spot. Ten units near your bunker are fired at it.', 1], units: [
@@ -91,6 +131,11 @@ export const RACES = [
       ['Acrobat', 'M', 0.75, 'leap', 'hum', { h: 'plume', w: 'clubs', s: 0.95 }],
       ['Cannonballer', 'R', 1.5, 'knock', 'crawler', { w: 'cannon', wheels: 1 }],
       ['Balloon Bomber', 'F', 1, 'boom', 'balloon', {}],
+      ['Fire Breather', 'R', 1, 'burn', 'hum', { h: 'plume', w: 'torch', x: ['skirt'] }],
+      ['Strongman', 'M', 1.5, 'knock', 'hum', { h: 'pale', w: 'fists', b: 1.6 }],
+      ['Robo Lion', 'M', 1.5, 'rage', 'beast', { h: 'wolf', b: 1.3, x: ['mane'] }],
+      ['Unicyclist', 'M', 1.5, 'dodge', 'uni', {}],
+      ['Ringmaster', 'R', 2, 'heal', 'hum', { h: 'tophat', w: 'cane', s: 1.15, x: ['cape', 'collar'] }],
       ['Stilt Colossus', 'M', 3, 'knock', 'hum', { h: 'clown', w: 'hammer', b: 1.1, s: 1.35, legs: 2.1, x: ['ruff', 'hat'] }]] },
   { id: 'deep', name: 'Deep Crew', blurb: 'They came up from the flooded districts.', c: ['#1f5a63', '#c98a3a', '#46f0d0'], kind: 'garrison',
     bunker: 'Pressure Dome', power: ['tide', 'Tidal Surge', 'A wave shoves everyone away and slows them.'], units: [
@@ -98,6 +143,11 @@ export const RACES = [
       ['Harpoon Gunner', 'R', 1, 'slow', 'hum', { h: 'dome', w: 'harpoon', b: 1.1 }],
       ['Crab Mech', 'M', 1.5, 'tough', 'crab', {}],
       ['Jelly Drone', 'F', 1, 'shock', 'jelly', {}],
+      ['Shock Eel', 'F', 1, 'shock', 'eel', { s: 0.85 }],
+      ['Depth Charger', 'R', 1.5, 'splash', 'crawler', { w: 'mortar' }],
+      ['Shark Rider', 'M', 1.5, 'leech', 'shark', { rider: 1 }],
+      ['Tide Turtle', 'M', 2, 'tough', 'turtle', {}],
+      ['Kraken', 'M', 2.5, 'slow', 'hydra', { kraken: 1 }],
       ['Walking Submarine', 'R', 3, 'splash', 'sub', {}]] },
   { id: 'volt', name: 'Voltborn', blurb: 'Lightning that learned to hold a grudge.', c: ['#2c3354', '#7f8bb8', '#7aa8ff'], kind: 'turret', gun: 'chain',
     bunker: 'Tesla Spire', power: ['storm', 'Thunderstorm', 'Lightning strikes twelve enemies near your bunker.'], units: [
@@ -105,6 +155,11 @@ export const RACES = [
       ['Arc Caster', 'R', 1, 'chain', 'energy', { x: ['coils'] }],
       ['Coil Knight', 'M', 1.5, 'shock', 'hum', { h: 'coil', w: 'spear', b: 1.3, x: ['pads', 'core'] }],
       ['Thunderbird', 'F', 1.5, 'chain', 'bird', { x: ['bolt'] }],
+      ['Static Hound', 'M', 1, 'shock', 'beast', { h: 'coil', x: ['spikes'], thin: 1 }],
+      ['Rail Gunner', 'R', 1.5, 'snipe', 'hum', { h: 'coil', w: 'longrifle', x: ['pack'] }],
+      ['Ball Lightning', 'F', 1.5, 'splash', 'orbital', { x: ['ring'], ball: 1 }],
+      ['Dynamo Golem', 'M', 2, 'regen', 'golem', { h: 'coil', x: ['coils'] }],
+      ['Tesla Tank', 'R', 2.5, 'chain', 'tank', { w: 'gun', x: ['coil'] }],
       ['Storm Walker', 'R', 3, 'chain', 'mech', { w: 'coil', legs: 3 }]] },
   { id: 'glass', name: 'Glasskin', blurb: 'Living crystal. Handle with care.', c: ['#7fb8c9', '#d9f4ff', '#b6f6ff'], kind: 'turret', gun: 'beam',
     bunker: 'Prism Laser', power: ['prism', 'Refraction', 'The bunker laser hits three times as hard for a while.'], units: [
@@ -112,6 +167,11 @@ export const RACES = [
       ['Splinter Dancer', 'M', 0.75, 'dodge', 'crystal', { w: 'blades' }],
       ['Prism Mage', 'R', 1, 'chain', 'crystal', { x: ['orbit'] }],
       ['Glass Manta', 'F', 1.5, 'slow', 'manta', {}],
+      ['Crystal Spider', 'M', 1.5, 'leap', 'spider', { gem: 1 }],
+      ['Kaleidoscope', 'R', 1.5, 'chain', 'wheel', { ground: 1 }],
+      ['Lens Turret', 'R', 2, 'snipe', 'cart', { w: 'lens' }],
+      ['Shard Golem', 'M', 2, 'rage', 'golem', { h: 'visor', x: ['shards'] }],
+      ['Chandelier', 'F', 2, 'splash', 'jelly', { lamp: 1 }],
       ['Mirror Giant', 'M', 3, 'tough', 'crystal', { s: 1.7, b: 1.5, w: 'fists' }]] },
   { id: 'rust', name: 'Rustmaw', blurb: 'Feral machines that eat other machines.', c: ['#8a4320', '#5b5f60', '#ff5a1f'], kind: 'turret', gun: 'grind',
     bunker: 'The Grinder', power: ['magnet', 'Magnetise', 'Drags enemies into the blades.'], units: [
@@ -119,6 +179,11 @@ export const RACES = [
       ['Rivet Boar', 'R', 1.5, 'knock', 'beast', { h: 'boar', b: 1.4, x: ['turret'] }],
       ['Magnet Ape', 'M', 1.5, 'rage', 'hum', { h: 'slot', w: 'magnets', b: 1.5, legs: 0.7, lean: 0.25 }],
       ['Scrap Vulture', 'F', 1, 'leech', 'bird', { x: ['scrap'] }],
+      ['Bolt Rat', 'M', 0.75, 'dodge', 'bug', { s: 0.8, x: ['shell'] }],
+      ['Drill Mole', 'M', 1.5, 'siege', 'turtle', { x: ['drill'] }],
+      ['Slag Bull', 'M', 2, 'burn', 'beast', { h: 'boar', b: 1.7, s: 1.15, x: ['spikes', 'plates'] }],
+      ['Claw Crane', 'R', 2, 'knock', 'cart', { w: 'crane' }],
+      ['Wreck Spider', 'M', 2.5, 'leech', 'spider', { s: 1.35, h: 'saw' }],
       ['Excavator Beast', 'M', 3, 'siege', 'tank', { w: 'bucket' }]] },
   { id: 'cryo', name: 'Cryo Syndicate', blurb: 'Cold storage for hot property.', c: ['#5f7f93', '#e6f3fa', '#8fe4ff'], kind: 'turret', gun: 'frost',
     bunker: 'Freeze Cannon', power: ['freeze', 'Flash Freeze', 'Everything around the bunker freezes solid.'], units: [
@@ -126,6 +191,11 @@ export const RACES = [
       ['Frost Skater', 'M', 1, 'swift', 'hum', { h: 'visor', w: 'blades', x: ['scarf', 'skates'] }],
       ['Hail Mortar', 'R', 1.5, 'splash', 'crawler', { w: 'mortar', x: ['ice'] }],
       ['Blizzard Copter', 'F', 1.5, 'slow', 'copter', {}],
+      ['Snow Hound', 'M', 1, 'swift', 'beast', { h: 'wolf', x: ['mane'] }],
+      ['Cryo Sniper', 'R', 1.5, 'snipe', 'hum', { h: 'visor', w: 'longrifle', x: ['cape'] }],
+      ['Icicle Drone', 'F', 1.5, 'shock', 'drone', { n: 3, x: ['ice'] }],
+      ['Yeti', 'M', 2, 'knock', 'hum', { h: 'wolf', w: 'claws', b: 1.7, s: 1.15, legs: 0.8, lean: 0.25, x: ['mane'] }],
+      ['Frost Wyrm', 'F', 2, 'slow', 'dragon', { s: 1.2, x: ['horns', 'legs'] }],
       ['Glacier Tank', 'R', 3, 'shock', 'tank', { w: 'gun', x: ['ice'] }]] },
   { id: 'bass', name: 'Bassline', blurb: 'If it is too loud, you are the target.', c: ['#2b2233', '#6a5a7d', '#ff3df0'], kind: 'turret', gun: 'sonic',
     bunker: 'Speaker Tower', power: ['drop', 'Bass Drop', 'Blows enemies back and stuns them.'], units: [
@@ -133,6 +203,11 @@ export const RACES = [
       ['Mosh Punk', 'M', 1, 'rage', 'hum', { h: 'mohawk', w: 'guitar' }],
       ['Subwoofer', 'R', 1.5, 'knock', 'crawler', { w: 'speaker' }],
       ['Hover Speaker', 'F', 1, 'splash', 'drone', { n: 2, x: ['speaker'] }],
+      ['Breakdancer', 'M', 1, 'dodge', 'hum', { h: 'phones', w: 'blades', x: ['scarf'] }],
+      ['Synth Spider', 'R', 1.5, 'chain', 'spider', { w: 'speaker' }],
+      ['Laser Show', 'F', 1.5, 'chain', 'orbital', { x: ['ring'] }],
+      ['Vinyl Wheel', 'M', 2, 'swift', 'wheel', { ground: 1, disc: 1 }],
+      ['Hype Truck', 'R', 2.5, 'heal', 'buggy', { rig: 1, x: ['speakers'] }],
       ['Sonic Behemoth', 'M', 3, 'shock', 'hum', { h: 'speaker', w: 'fists', b: 1.6, s: 1.55, x: ['speakers', 'pads'] }]] },
   { id: 'pyre', name: 'Pyre Cult', blurb: 'Everything is kindling.', c: ['#3a2622', '#8c3a1e', '#ff6a1f'], kind: 'turret', gun: 'flame',
     bunker: 'Ring of Fire', power: ['inferno', 'Inferno', 'The ground around the bunker burns.'], units: [
@@ -140,6 +215,11 @@ export const RACES = [
       ['Flamethrower', 'R', 1, 'burn', 'hum', { h: 'mask', w: 'flamer', x: ['tanks'] }],
       ['Ash Dancer', 'M', 0.75, 'dodge', 'hum', { h: 'flame', w: 'fans', x: ['skirt'] }],
       ['Magma Hulk', 'M', 2, 'boom', 'rock', {}],
+      ['Cinder Hound', 'M', 1, 'swift', 'beast', { h: 'flame', x: ['spikes'] }],
+      ['Fire Priest', 'R', 1.5, 'heal', 'hum', { h: 'flame', w: 'staff', x: ['robe', 'halo'] }],
+      ['Lava Slug', 'R', 1.5, 'slow', 'snake', { fat: 1 }],
+      ['Coal Golem', 'M', 2, 'tough', 'golem', { h: 'flame', x: ['barrels'] }],
+      ['Flame Chariot', 'M', 2.5, 'burn', 'cart', { w: 'fire' }],
       ['Phoenix', 'F', 3, 'burn', 'bird', { s: 1.5, x: ['fire'] }]] },
   { id: 'null', name: 'Null Choir', blurb: 'Something between the stars is humming along.', c: ['#1a1626', '#4b3f6b', '#a46bff'], kind: 'power',
     bunker: 'The Aperture', power: ['hole', 'Black Hole', 'Pulls enemies in and tears at them.'], units: [
@@ -147,6 +227,11 @@ export const RACES = [
       ['Whisperer', 'R', 1, 'shock', 'ghost', { h: 'eye', x: ['tent'] }],
       ['Gravity Monk', 'R', 1.5, 'slow', 'hum', { h: 'void', w: 'orb', x: ['robe', 'orbit'] }],
       ['Rift Eel', 'F', 1.5, 'swift', 'eel', {}],
+      ['Star Spawn', 'M', 1.5, 'split', 'bug', { s: 1.1, x: ['upright'] }],
+      ['Eye Cluster', 'F', 1.5, 'shock', 'wheel', {}],
+      ['Dark Mage', 'R', 1.5, 'chain', 'hum', { h: 'eye', w: 'orb', x: ['robe', 'cape', 'orbit'] }],
+      ['Tentacle Horror', 'M', 2, 'leech', 'hydra', { kraken: 1 }],
+      ['Event Horizon', 'F', 2.5, 'slow', 'orbital', { x: ['ring'], hole: 1 }],
       ['Void Whale', 'F', 3, 'splash', 'whale', {}]] },
   { id: 'ghost', name: 'Ghostwire', blurb: 'Your army is running their software.', c: ['#1c2b26', '#41554d', '#2bff88'], kind: 'power',
     bunker: 'Server Obelisk', power: ['hack', 'Hack', 'Takes over enemies near your bunker for good.'], units: [
@@ -154,6 +239,11 @@ export const RACES = [
       ['Glitch Blade', 'M', 1, 'dodge', 'hum', { h: 'cube', w: 'katana', x: ['cubes'] }],
       ['Firewall', 'M', 2, 'tough', 'wall', {}],
       ['Virus Cloud', 'F', 1, 'burn', 'cloud', {}],
+      ['Malware Spider', 'M', 1, 'burn', 'spider', { s: 0.8 }],
+      ['Spam Cannon', 'R', 1.5, 'splash', 'crawler', { w: 'speaker' }],
+      ['Botnet', 'F', 1.5, 'dodge', 'swarm', { cube: 1 }],
+      ['Trojan Horse', 'M', 2, 'split', 'beast', { h: 'cube', b: 1.5, s: 1.25, x: ['plates'] }],
+      ['Blue Screen', 'R', 2, 'shock', 'hum', { h: 'tv', w: 'cannon', b: 1.4, s: 1.15, x: ['wires', 'pads'] }],
       ['Rogue AI', 'R', 3, 'chain', 'ai', {}]] },
   { id: 'spore', name: 'Sporelings', blurb: 'The fungus among us.', c: ['#7b6a4d', '#b9586b', '#d6ff5c'], kind: 'power',
     bunker: 'Mother Cap', power: ['bloom', 'Bloom', 'Infects enemies. Any that die come back as yours.'], units: [
@@ -161,6 +251,11 @@ export const RACES = [
       ['Spore Spitter', 'R', 1, 'burn', 'shroom', { x: ['spout'] }],
       ['Bloater', 'M', 1.5, 'boom', 'shroom', { fat: 1 }],
       ['Puffball', 'F', 1, 'splash', 'jelly', { puff: 1 }],
+      ['Mould Hound', 'M', 1, 'leech', 'beast', { h: 'brute', x: ['caps'] }],
+      ['Fungus Archer', 'R', 1.5, 'slow', 'hum', { h: 'cap2', w: 'bow', x: ['cape'] }],
+      ['Truffle Boar', 'M', 1.5, 'rage', 'beast', { h: 'boar', b: 1.5, x: ['caps'] }],
+      ['Mould Golem', 'M', 2, 'regen', 'golem', { h: 'cap2', x: ['caps'] }],
+      ['Spore Blimp', 'F', 2, 'splash', 'blimp', { x: ['caps'] }],
       ['Fungal Hydra', 'R', 3, 'regen', 'hydra', {}]] },
   { id: 'mirage', name: 'Mirage Cartel', blurb: 'Half of what you see is for sale. The rest is fake.', c: ['#4a2d5e', '#d9b25f', '#ff9df5'], kind: 'power',
     bunker: 'Holo Palace', power: ['decoy', 'Now You See Me', 'Your bunker vanishes and phantom troops appear.'], units: [
@@ -168,6 +263,11 @@ export const RACES = [
       ['Card Sharp', 'R', 1, 'chain', 'hum', { h: 'tophat', w: 'cards', x: ['cape'] }],
       ['Smoke Assassin', 'M', 1, 'leap', 'hum', { h: 'ninja', w: 'blades', x: ['smoke', 'cape'] }],
       ['Holo Hawk', 'F', 1, 'dodge', 'bird', { x: ['holo'] }],
+      ['Carpet Rider', 'F', 1, 'swift', 'glider', { t: 'carpet' }],
+      ['Illusion Tiger', 'M', 1.5, 'dodge', 'beast', { h: 'wolf', x: ['plates', 'spikes'] }],
+      ['Genie', 'F', 1.5, 'shock', 'ghost', { h: 'jester', x: ['orbit'], fly: 1 }],
+      ['Fortune Teller', 'R', 1.5, 'heal', 'hum', { h: 'wrap', w: 'orb', x: ['robe', 'halo'] }],
+      ['Roulette Wheel', 'M', 2.5, 'knock', 'wheel', { ground: 1, disc: 1 }],
       ['Phantom Army', 'M', 3, 'split', 'squad', {}]] },
   { id: 'chrono', name: 'Chronos Unit', blurb: 'They already won this one. Twice.', c: ['#3f5560', '#c79a4b', '#ffd27a'], kind: 'power',
     bunker: 'Clock Tower', power: ['rewind', 'Rewind', 'Your bunker and nearby units go back to full health.'], units: [
@@ -175,6 +275,11 @@ export const RACES = [
       ['Rewind Duelist', 'M', 1, 'regen', 'hum', { h: 'visor', w: 'rapier', x: ['cape'] }],
       ['Stasis Gunner', 'R', 1.5, 'shock', 'hum', { h: 'dome', w: 'cannon', b: 1.3, x: ['gear'] }],
       ['Clockwork Owl', 'F', 1, 'slow', 'bird', { x: ['gear'] }],
+      ['Cuckoo Drone', 'F', 1, 'swift', 'bird', { s: 0.75, x: ['gear'] }],
+      ['Pendulum Knight', 'M', 1.5, 'knock', 'hum', { h: 'helm', w: 'hammer', b: 1.2, x: ['gear', 'cape'] }],
+      ['Steam Dragoon', 'R', 1.5, 'splash', 'centaur', { h: 'cap', w: 'rifle', x: ['gear'] }],
+      ['Hourglass Golem', 'M', 2, 'regen', 'golem', { h: 'dome', x: ['gear'] }],
+      ['Sundial Cannon', 'R', 2, 'snipe', 'cart', { w: 'lens' }],
       ['Paradox Twin', 'M', 3, 'split', 'squad', { twin: 1 }]] },
   { id: 'blood', name: 'Bloodmoon Labs', blurb: 'The trials went great. For someone.', c: ['#5c6b45', '#8e3b46', '#ff3355'], kind: 'power',
     bunker: 'Mutation Lab', power: ['rage', 'Rage Serum', 'All your units go berserk.'], units: [
@@ -182,6 +287,11 @@ export const RACES = [
       ['Quill Thrower', 'R', 1, 'burn', 'beast', { h: 'brute', x: ['spikes'] }],
       ['Twin-Head Brute', 'M', 2, 'leech', 'hum', { h: 'twin', w: 'fists', b: 1.6 }],
       ['Winged Horror', 'F', 1.5, 'leech', 'dragon', { bat: 1 }],
+      ['Lab Rat', 'M', 0.75, 'swift', 'beast', { h: 'brute', s: 0.7, x: ['tailspike'] }],
+      ['Needle Nurse', 'R', 1.5, 'heal', 'hum', { h: 'cap', w: 'pistols', x: ['tanks'] }],
+      ['Spliced Spider', 'M', 1.5, 'slow', 'spider', { h: 'brute' }],
+      ['Plasma Leech', 'R', 1.5, 'leech', 'snake', { fat: 1, x: ['spikes'] }],
+      ['Subject Zero', 'M', 2.5, 'regen', 'hum', { h: 'brute', w: 'claws', b: 1.8, s: 1.3, lean: 0.25, x: ['spikes', 'wires', 'tanks'] }],
       ['Chimera', 'F', 3, 'rage', 'dragon', { s: 1.4, heads: 3, x: ['legs', 'horns'] }]] },
   { id: 'vanta', name: 'Vanta Court', blurb: 'Vampires with very good tailoring.', c: ['#231820', '#7d1530', '#ff2850'], kind: 'garrison',
     bunker: 'Coffin Tower', power: ['feast', 'Feast', 'Drains enemies nearby to repair the bunker.'], units: [
@@ -189,6 +299,11 @@ export const RACES = [
       ['Blood Duelist', 'M', 1, 'leech', 'hum', { h: 'pale', w: 'rapier', x: ['cape', 'collar'] }],
       ['Bat Swarm', 'F', 1, 'dodge', 'swarm', {}],
       ['Crimson Sniper', 'R', 1.5, 'snipe', 'hum', { h: 'tophat', w: 'longrifle', x: ['cape'] }],
+      ['Gargoyle', 'F', 1.5, 'tough', 'dragon', { bat: 1, x: ['horns'] }],
+      ['Coffin Knight', 'M', 1.5, 'regen', 'hum', { h: 'helm', w: 'sword', b: 1.2, x: ['shield', 'cape', 'collar'] }],
+      ['Blood Mage', 'R', 1.5, 'chain', 'hum', { h: 'pale', w: 'orb', x: ['robe', 'collar'] }],
+      ['Night Carriage', 'M', 2, 'swift', 'cart', { w: 'coffin' }],
+      ['Dire Bat', 'F', 2, 'shock', 'dragon', { bat: 1, s: 1.25 }],
       ['Night Empress', 'F', 3, 'leech', 'hum', { h: 'crown', w: 'scythe', s: 1.45, x: ['batwings', 'skirt', 'collar'], fly: 1 }]] },
   { id: 'howl', name: 'Howlpack', blurb: 'Full moon every night. They checked.', c: ['#4a4f57', '#8d7a63', '#ffe14d'], kind: 'garrison',
     bunker: 'The Den', power: ['howl', 'Great Howl', 'All your units run and strike faster.'], units: [
@@ -196,6 +311,11 @@ export const RACES = [
       ['Stalker', 'M', 1, 'leap', 'beast', { h: 'wolf', x: ['plates'] }],
       ['Spine Thrower', 'R', 1, 'snipe', 'hum', { h: 'wolf', w: 'spear', x: ['tail', 'spikes'] }],
       ['Alpha', 'M', 2, 'rage', 'hum', { h: 'wolf', w: 'claws', b: 1.5, s: 1.15, lean: 0.25, x: ['tail', 'mane'] }],
+      ['Fang Thrower', 'R', 1, 'slow', 'hum', { h: 'wolf', w: 'knives', x: ['tail'] }],
+      ['Dire Wolf', 'M', 1.5, 'rage', 'beast', { h: 'wolf', s: 1.25, b: 1.2, x: ['mane'] }],
+      ['Bone Shaman', 'R', 1.5, 'heal', 'hum', { h: 'wolf', w: 'staff', x: ['robe', 'mane'] }],
+      ['Sky Raven', 'F', 1.5, 'dodge', 'bird', { s: 1.15 }],
+      ['Wolf Rider', 'M', 2, 'swift', 'centaur', { h: 'wolf', w: 'spear', x: ['mane', 'pads'] }],
       ['Moon Titan', 'M', 3, 'siege', 'hum', { h: 'wolf', w: 'claws', b: 1.7, s: 1.6, lean: 0.2, x: ['tail', 'mane', 'moon', 'pads'] }]] },
   { id: 'chitin', name: 'Chitin Brood', blurb: 'More legs than you can plan for.', c: ['#2f4a2a', '#a8892f', '#c4ff2e'], kind: 'turret', gun: 'acid',
     bunker: 'Acid Hive', power: ['eggs', 'Hatch', 'Ten skitterers burst from the ground.'], units: [
@@ -203,6 +323,11 @@ export const RACES = [
       ['Acid Beetle', 'R', 1, 'burn', 'bug', { x: ['shell', 'spout'] }],
       ['Mantis', 'M', 1.5, 'leap', 'bug', { x: ['scythes', 'upright'] }],
       ['Hornet', 'F', 1, 'shock', 'wasp', { bio: 1 }],
+      ['Web Spinner', 'M', 1, 'slow', 'spider', { s: 0.9 }],
+      ['Stag Beetle', 'M', 1.5, 'knock', 'bug', { x: ['shell', 'antlers'], s: 1.15 }],
+      ['Bombardier', 'R', 1.5, 'splash', 'bug', { x: ['shell', 'spout'], s: 1.2 }],
+      ['Dragonfly', 'F', 1.5, 'swift', 'wasp', { bio: 1, s: 1.15 }],
+      ['Centipede', 'M', 2.5, 'regen', 'snake', { legs: 1, s: 1.2 }],
       ['Brood Queen', 'F', 3, 'split', 'wasp', { bio: 1, s: 1.7, queen: 1 }]] },
 ];
 
@@ -212,9 +337,42 @@ export const KINDS = {
   power: ['Power', 'A small gun and a huge ability that keeps recharging.'],
 };
 export const ROLES = { M: 'Melee', R: 'Ranged', F: 'Flying' };
-export const EVOLVE = [0, 15, 45, 95, 170]; // kills needed for each level
+export const LEVELS = 10;
+export const EVOLVE = [0, 10, 24, 42, 64, 90, 120, 154, 192, 235]; // kills needed for each level
 
 export const COLORS = ['#ff3b30', '#2f8bff', '#ffd60a', '#34d058', '#ff7ad9', '#ff8c1a', '#9b5cff', '#19e3d6', '#f4f4f4', '#b0ff2b',
   '#c0632f', '#0fa07a', '#ff9e80', '#5a6bff', '#c9a227', '#d1006c', '#7fd3ff', '#8aa05a', '#d9b3ff', '#8a94a0'];
 
-export const TYPES = RACES.flatMap((r, ri) => r.units.map((u, ti) => ({ race: ri, tier: ti, name: u[0], role: u[1], w: u[2], trait: u[3], body: u[4], o: u[5] })));
+// One hero per race: [name, role, trait, body, options, [ability id, ability name, what it does]]
+export const HEROES = {
+  atom: ['Baron Fallout', 'R', 'splash', 'hum', { h: 'tophat', w: 'cannon', b: 1.35, x: ['pack', 'cape', 'core', 'pads'] }, ['dirty', 'Dirty Bomb', 'Leaves a patch of burning radiation.']],
+  grave: ['Mother Morgue', 'R', 'leech', 'ghost', { h: 'crown', x: ['hair', 'orbit', 'staff'] }, ['raise4', 'Family Reunion', 'Heals your troops nearby and calls up five of the dead.']],
+  drak: ['Vorzhal the First', 'M', 'burn', 'hum', { h: 'dragon', w: 'greatblade', b: 1.5, x: ['pads', 'tail', 'batwings', 'cape'] }, ['skyfire', 'Sky Fire', 'Fire rains on everyone around him.']],
+  hex: ['Queen Bit', 'F', 'chain', 'hum', { h: 'visor', w: 'pistols', x: ['wings3', 'orbit', 'pads'], fly: 1 }, ['dome', 'Shield Dome', 'Shields all your troops nearby.']],
+  saint: ['Saint Ohm', 'M', 'heal', 'hum', { h: 'helm', w: 'sword', b: 1.3, x: ['shield', 'halo', 'cape', 'wings', 'pads'] }, ['revive', 'Resurrection', 'Brings back six of your troops beside him.']],
+  gutter: ['King Ratchet', 'M', 'knock', 'hum', { h: 'crownscrap', w: 'hammer', b: 1.6, x: ['pads', 'pipes', 'cape'] }, ['scraprain', 'Scrap Rain', 'Drops junk on the six nearest enemies.']],
+  shogun: ['Lady Kurogane', 'M', 'dodge', 'hum', { h: 'kabuto', w: 'katana', b: 1.1, x: ['banners', 'skirt', 'scarf', 'pads'] }, ['cuts', 'Thousand Cuts', 'Slashes the ten nearest enemies in a blink.']],
+  nomad: ['Old Sirocco', 'R', 'snipe', 'centaur', { h: 'wrap', w: 'longrifle', x: ['cape', 'pads'] }, ['sandstorm', 'Sandstorm', 'Slows and scours everyone around him.']],
+  circus: ['Madame Boom', 'R', 'splash', 'hum', { h: 'clown', w: 'cannon', s: 1.05, x: ['ruff', 'hat', 'cape', 'skirt'] }, ['encore', 'Encore', 'Your troops nearby hit harder and move faster.']],
+  deep: ['Captain Brine', 'M', 'slow', 'hum', { h: 'dome', w: 'anchor', b: 1.6, x: ['pack', 'cape', 'pads'] }, ['whirl', 'Whirlpool', 'Drags enemies into the middle and holds them.']],
+  volt: ['Tempest', 'F', 'chain', 'energy', { x: ['coils', 'cape'], fly: 1 }, ['reaction', 'Chain Reaction', 'Lightning jumps through fourteen enemies.']],
+  glass: ['The Pane', 'M', 'tough', 'crystal', { b: 1.35, w: 'blades', x: ['orbit'] }, ['mirror', 'Mirror Images', 'Two copies of the hero join the fight.']],
+  rust: ['Mawmother', 'M', 'leech', 'spider', { s: 1.15, h: 'boar', x: ['spikes'] }, ['devour', 'Devour', 'Swallows up to three nearby enemies whole.']],
+  cryo: ['Director Zero', 'R', 'slow', 'hum', { h: 'visor', w: 'cannon', b: 1.15, x: ['cape', 'tanks', 'collar'] }, ['snap', 'Cold Snap', 'Freezes everyone around her solid.']],
+  bass: ['DJ Cataclysm', 'R', 'knock', 'hum', { h: 'speaker', w: 'deck', b: 1.25, x: ['speakers', 'cape', 'orbit'] }, ['wall', 'Wall of Sound', 'Throws enemies back and stuns them.']],
+  pyre: ['The Cinder Pope', 'R', 'burn', 'hum', { h: 'flame', w: 'staff', b: 1.2, x: ['robe', 'halo', 'cape', 'pads'] }, ['immolate', 'Immolate', 'Wraps himself in fire that burns all who come close.']],
+  null: ['Choirmaster Nil', 'R', 'shock', 'ghost', { h: 'void', x: ['tent', 'crown', 'orbit'] }, ['banish', 'Banish', 'Throws five enemies out of the world for a while.']],
+  ghost: ['Root', 'M', 'shock', 'hum', { h: 'cube', w: 'katana', b: 1.1, x: ['cubes', 'cape', 'orbit', 'pads'] }, ['takeover', 'Takeover', 'Turns the three nearest enemies to your side.']],
+  spore: ['Mycelia', 'R', 'regen', 'shroom', { fat: 1, x: ['spout', 'crown'] }, ['overgrow', 'Overgrowth', 'A living carpet that heals friends and rots enemies.']],
+  mirage: ['Don Vanish', 'M', 'dodge', 'hum', { h: 'tophat', w: 'cane', b: 1.1, x: ['cape', 'smoke', 'collar', 'orbit'] }, ['vanish', 'Vanish', 'He and his nearby troops reappear at your bunker, healed.']],
+  chrono: ['Commander Yesterday', 'R', 'snipe', 'hum', { h: 'cap', w: 'longrifle', b: 1.15, x: ['gear', 'cape', 'pads'] }, ['second', 'Second Chance', 'Troops nearby go back to full health and shake off all effects.']],
+  blood: ['Patient One', 'M', 'rage', 'hum', { h: 'twin', w: 'claws', b: 1.8, s: 0.95, lean: 0.2, x: ['spikes', 'tanks', 'wires'] }, ['frenzy', 'Frenzy', 'Goes berserk: double damage, and every hit heals.']],
+  vanta: ['Count Obsidian', 'M', 'leech', 'hum', { h: 'pale', w: 'rapier', b: 1.15, x: ['batwings', 'collar', 'cape'] }, ['bloodmoon', 'Blood Moon', 'Drains everyone nearby and heals his court.']],
+  howl: ['Fenra Moonjaw', 'M', 'swift', 'centaur', { h: 'wolf', w: 'greatblade', x: ['mane', 'cape', 'pads'] }, ['pack', 'Pack Call', 'Six wolves answer and fight beside her.']],
+  chitin: ['Broodlord Ix', 'R', 'burn', 'bug', { s: 1.35, x: ['shell', 'antlers', 'spout', 'scythes'] }, ['nova', 'Acid Nova', 'Bursts acid that keeps on burning.']],
+};
+
+// Types 0 to 249 are the units, ten to a race. 250 and up are the heroes. key is what their sounds are filed under.
+export const HERO0 = RACES.length * LEVELS;
+export const TYPES = [...RACES.flatMap((r, ri) => r.units.map((u, ti) => ({ race: ri, tier: ti, key: ti, name: u[0], role: u[1], w: u[2], trait: u[3], body: u[4], o: u[5] }))),
+  ...RACES.map((r, ri) => { const h = HEROES[r.id]; return { race: ri, tier: 0, key: 'h', hero: 1, name: h[0], role: h[1], w: 2.5, trait: h[2], body: h[3], o: h[4], ability: h[5] }; })];

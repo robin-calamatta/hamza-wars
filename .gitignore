@@ -3,3 +3,6 @@ node_modules/
 public/js/
 .DS_Store
 __pycache__/
+public/sw.js
+public/version.json
+src/version.js

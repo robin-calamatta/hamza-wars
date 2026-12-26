@@ -4,20 +4,23 @@ import { RACES, COLORS } from './races.js';
 import { MAPS, mapFor } from './maps.js';
 
 const BOTS = ['Zero', 'Nyx', 'Bolt', 'Vex', 'Rook', 'Juno', 'Moth', 'Kilo', 'Echo', 'Sable', 'Pixel', 'Onyx', 'Dash', 'Fuse', 'Lynx', 'Orbit', 'Tusk', 'Wisp', 'Gage', 'Cinder'];
+// Match formats. 2x2 means two teams of two. Empty places are filled by computer players.
+export const FORMATS = [['ffa', 'Free for all'], ['coop', 'Us against the computer'], ...['2x1', '2x2', '2x3', '2x4', '2x5', '2x6', '2x8', '2x10', '3x2', '3x3', '3x4', '3x6', '4x2', '4x3', '4x4', '4x5', '5x2', '5x3', '5x4'].map((f) => { const [t, n] = f.split('x').map(Number); return [f, Array(t).fill(n).join('v')]; })];
+export const places = (f) => { const m = /^(\d+)x(\d+)$/.exec(f); return m ? { t: +m[1], n: +m[2], all: m[1] * m[2] } : null; };
 const pick = (l) => l[(Math.random() * l.length) | 0];
 export const MODES = { last: ['Last bunker standing', 'Knock out every other bunker'], core: ['King of the core', 'Hold the middle for 90 seconds in total'] };
 export const SKILL = { easy: ['Easy', 0.72], normal: ['Normal', 1], hard: ['Hard', 1.3] };
 
 export class Host {
   constructor(send, saved) { // send(ids | null for everyone, message)
-    this.send = send; this.players = []; this.set = { map: 'auto', mode: 'last', teams: 0, bots: 3, skill: 'normal' }; this.phase = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.on = {}; this.watchers = new Set();
+    this.send = send; this.players = []; this.set = { map: 'auto', mode: 'last', fmt: 'ffa', teams: 0, bots: 3, skill: 'normal' }; this.phase = 'lobby'; this.sim = null; this.acc = 0; this.n = 0; this.on = {}; this.watchers = new Set();
     if (saved) { Object.assign(this, { players: saved.players.map((p) => ({ ...p, conn: false, off: Date.now() })), set: saved.set, phase: saved.phase, results: saved.results }); if (saved.sim) { this.sim = Sim.load(saved.sim); this.setup = this.sim.setup(); } if (this.phase === 'count') this.phase = 'lobby'; }
   }
   save() { return { players: this.players, set: this.set, phase: this.phase, results: this.results, sim: this.sim && this.phase === 'battle' ? this.sim.save() : null }; }
   // ---------- lobby ----------
   vip() { return this.players.find((p) => p.conn) || null; }
   freeCol() { return COLORS.map((_, i) => i).filter((i) => !this.players.some((p) => p.col === i)); }
-  size() { return Math.max(2, Math.min(20, this.players.length + this.set.bots)); }
+  size() { const f = places(this.set.fmt); return f ? f.all : Math.max(2, Math.min(20, this.players.length + this.set.bots)); }
   mapId() { const n = this.size(), ok = mapFor(n); if (this.set.map !== 'auto') { const m = MAPS.find((q) => q.id === this.set.map); if (m && m.max >= n) return m.id; } return null; }
   lobby() { const v = this.vip(); return { k: 'lobby', phase: this.phase, vip: v?.id, set: { ...this.set, map: this.set.map !== 'auto' && !this.mapId() ? 'auto' : this.set.map }, size: this.size(), players: this.players.map((p) => ({ id: p.id, name: p.name, race: p.race, col: p.col, team: p.team, ready: p.ready, conn: p.conn })) }; }
   changed() { this.send(null, this.lobby()); this.on.change?.(); }
@@ -31,11 +34,13 @@ export class Host {
       }
       if (this.players.length >= 20) { this.send([id], { k: 'full' }); return; }
       const free = this.freeCol(), used = new Set(this.players.map((q) => q.race)), races = RACES.map((_, i) => i).filter((i) => !used.has(i));
-      p = { id, name, race: Number.isInteger(m.race) && RACES[m.race] ? m.race : pick(races.length ? races : [0]), col: free.includes(m.col) ? m.col : pick(free), team: 0, ready: false }; if (this.set.teams) p.team = this.smallTeam(); this.players.push(p); if (this.players.length + this.set.bots > 20) this.set.bots = 20 - this.players.length; this.on.joined?.(p);
+      p = { id, name, race: Number.isInteger(m.race) && RACES[m.race] ? m.race : pick(races.length ? races : [0]), col: free.includes(m.col) ? m.col : pick(free), team: 0, ready: false }; if (places(this.set.fmt)) p.team = this.smallTeam(); this.players.push(p); this.fit(); if (this.players.length + this.set.bots > 20) this.set.bots = 20 - this.players.length; this.on.joined?.(p);
     } else p.name = name;
     p.conn = true; p.off = 0; const b = this.sim?.b.find((q) => q.pid === id); if (b) { b.bot = false; } 
     this.changed(); if (this.phase === 'battle') this.send([id], { k: 'start', setup: this.setup, now: 1 }); if (this.phase === 'end') this.send([id], { k: 'end', results: this.results });
   }
+  fit() { // more people than places? Move to the next format with the same number of teams that has room
+    const f = places(this.set.fmt); if (!f || f.all >= this.players.length) return; const up = FORMATS.map(([k]) => k).find((k) => { const q = places(k); return q && q.t === f.t && q.all >= this.players.length; }); if (up) this.set.fmt = up; else { this.set.fmt = 'ffa'; this.set.teams = 0; } }
   smallTeam() { const n = Array(this.set.teams).fill(0); this.players.forEach((p) => { if (p.team < n.length) n[p.team]++; }); return n.indexOf(Math.min(...n)); }
   gone(id) { const p = this.players.find((q) => q.id === id); this.watchers.delete(id); if (p) { p.conn = false; p.off = Date.now(); this.changed(); } }
   here(ids) { for (const p of this.players) { const on = ids.includes(p.id); if (p.conn && !on) { p.conn = false; p.off = Date.now(); } } this.send(null, { k: 'hello' }); this.changed(); }
@@ -43,7 +48,7 @@ export class Host {
     if (!m || typeof m !== 'object') return; if (m.c === 'in') return this.send([id], { k: 'hello' }); if (m.c === 'gone') return this.gone(id); if (m.c === 'join') return this.join(id, m);
     const p = this.players.find((q) => q.id === id); if (!p) return; const boss = this.vip()?.id === id;
     if (this.phase === 'lobby') {
-      if (m.c === 'pick') { if (Number.isInteger(m.race) && RACES[m.race]) p.race = m.race; if (Number.isInteger(m.col) && this.freeCol().includes(m.col)) p.col = m.col; if (Number.isInteger(m.team) && m.team >= 0 && m.team < this.set.teams) p.team = m.team; }
+      if (m.c === 'pick') { if (Number.isInteger(m.race) && RACES[m.race]) p.race = m.race; if (Number.isInteger(m.col) && this.freeCol().includes(m.col)) p.col = m.col; if (Number.isInteger(m.team) && m.team >= 0 && m.team < this.set.teams && this.players.filter((q) => q !== p && q.team === m.team).length < (places(this.set.fmt)?.n ?? 0)) p.team = m.team; }
       else if (m.c === 'ready') { p.ready = !!m.v; if (p.ready) this.on.ready?.(p); } else if (m.c === 'set' && boss) this.change(m); else if (m.c === 'start' && boss) return this.count(); else if (m.c === 'kick' && boss && m.id !== id) { this.players = this.players.filter((q) => q.id !== m.id); this.send([m.id], { k: 'kicked' }); } else if (m.c === 'leave') { this.players = this.players.filter((q) => q !== p); }
       return this.changed();
     }
@@ -56,17 +61,18 @@ export class Host {
     if (m.c === 'haz' && ok(m.x) && ok(m.y)) return s.hazard(o, m.x, m.y); if (!live) return;
     if (m.c === 'move' && ids && ok(m.x) && ok(m.y)) { const b = Number.isInteger(m.b) && s.b[m.b] && s.b[m.b].alive && !s.ally(o, m.b) ? m.b : -1; s.order(o, ids, m.x, m.y, b, m.r === 1); }
     else if (m.c === 'mass' && Number.isInteger(m.b)) s.mass(o, m.b, m.s !== 0); else if (m.c === 'massat' && ok(m.x) && ok(m.y)) s.massAt(o, Math.max(1, Math.min(s.map.w - 1, m.x)), Math.max(1, Math.min(s.map.h - 1, m.y)), m.s !== 0); else if (m.c === 'core') { s.b[o].stream = -1; s.order(o, null, s.map.w / 2, s.map.h / 2); } else if (m.c === 'home') { s.b[o].stream = -1; s.order(o, null, ...s.rally(s.b[o]), -1, true); }
-    else if (m.c === 'power') { if (!s.power(o, ok(m.x) ? m.x : undefined, ok(m.y) ? m.y : undefined) && s.b[o].power >= 1) this.send([id], { k: 'no', why: RACES[s.b[o].race].power[0] === 'cannon' ? 'No units near your bunker to launch' : 'You can\'t go there' }); } else if (m.c === 'load') s.load(o); else if (m.c === 'unload') s.unload(o);
+    else if (m.c === 'power') { if (!s.power(o, ok(m.x) ? m.x : undefined, ok(m.y) ? m.y : undefined) && s.b[o].power >= 1) this.send([id], { k: 'no', why: RACES[s.b[o].race].power[0] === 'cannon' ? 'No units near your bunker to launch' : 'You can\'t go there' }); } else if (m.c === 'hero') { if (!s.heroPower(o) && s.b[o].hab >= 1 && s.b[o].hero) this.send([id], { k: 'no', why: 'No enemies close enough to your hero' }); } else if (m.c === 'load') s.load(o); else if (m.c === 'unload') s.unload(o);
   }
-  change(m) { const s = this.set; if (m.map === 'auto' || MAPS.some((q) => q.id === m.map)) s.map = m.map; if (MODES[m.mode]) s.mode = m.mode; if (SKILL[m.skill]) s.skill = m.skill; if ([0, 2, 3, 4].includes(m.teams) && m.teams !== s.teams) { s.teams = m.teams; this.players.forEach((p, i) => { p.team = m.teams ? i % m.teams : 0; }); } if (Number.isInteger(m.bots)) s.bots = Math.max(this.players.length < 2 ? 1 : 0, Math.min(20 - this.players.length, m.bots)); this.changed(); }
+  change(m) { const s = this.set; if (m.map === 'auto' || MAPS.some((q) => q.id === m.map)) s.map = m.map; if (MODES[m.mode]) s.mode = m.mode; if (SKILL[m.skill]) s.skill = m.skill; if (FORMATS.some(([k]) => k === m.fmt) && m.fmt !== s.fmt) { const f = places(m.fmt); if (!f || f.all >= this.players.length) { s.fmt = m.fmt; s.teams = f ? f.t : 0; this.players.forEach((p, i) => { p.team = f ? i % f.t : 0; }); if (m.fmt === 'coop' && !s.bots) s.bots = Math.max(1, Math.min(this.players.length, 20 - this.players.length)); } } if (Number.isInteger(m.bots)) s.bots = Math.max(this.players.length < 2 || s.fmt === 'coop' ? 1 : 0, Math.min(20 - this.players.length, m.bots)); this.changed(); }
   count() { if (this.phase !== 'lobby' || !this.players.length) return; this.phase = 'count'; this.build(); this.changed(); this.send(null, { k: 'start', setup: this.setup, in: 6 }); this.on.count?.(); this.timer = setTimeout(() => { if (this.phase !== 'count') return; this.phase = 'battle'; this.changed(); this.on.battle?.(); }, 6000); }
   build() {
-    const n = this.size(), list = this.players.map((p) => ({ id: p.id, name: p.name, race: p.race, col: p.col, team: this.set.teams ? p.team : undefined, bot: !p.conn })), names = BOTS.slice().sort(() => Math.random() - 0.5);
-    while (list.length < n) { const used = new Set(list.map((p) => p.race)), races = RACES.map((_, i) => i).filter((i) => !used.has(i)), cols = COLORS.map((_, i) => i).filter((i) => !list.some((p) => p.col === i)); let team; if (this.set.teams) { const c = Array(this.set.teams).fill(0); list.forEach((p) => c[p.team]++); team = c.indexOf(Math.min(...c)); } list.push({ id: 'bot' + list.length, name: names.pop(), race: pick(races), col: cols[0], team, bot: true }); }
+    const F = places(this.set.fmt), co = this.set.fmt === 'coop', n = this.size(), count = (t) => list.filter((q) => q.team === t).length, list = [], hum = this.players.map((p) => ({ id: p.id, name: p.name, race: p.race, col: p.col, team: F ? p.team : co ? 0 : undefined, bot: !p.conn })), names = BOTS.slice().sort(() => Math.random() - 0.5);
+    for (const p of hum) { if (F && count(p.team) >= F.n) p.team = Array.from({ length: F.t }, (_, i) => i).sort((a, b) => count(a) - count(b))[0]; list.push(p); }
+    while (list.length < n) { const used = new Set(list.map((p) => p.race)), races = RACES.map((_, i) => i).filter((i) => !used.has(i)), cols = COLORS.map((_, i) => i).filter((i) => !list.some((p) => p.col === i)); const team = F ? Array.from({ length: F.t }, (_, i) => i).sort((a, b) => count(a) - count(b))[0] : co ? 1 : undefined; list.push({ id: 'bot' + list.length, name: names.pop(), race: pick(races), col: cols[0], team, bot: true }); }
     // Team mates sit next to each other; everyone else is shuffled round the edge.
-    list.sort(() => Math.random() - 0.5); if (this.set.teams) { if (new Set(list.map((p) => p.team)).size < 2) list.forEach((p, i) => { p.team = i % 2; }); list.sort((a, b) => a.team - b.team); }
+    list.sort(() => Math.random() - 0.5); if (F || co) list.sort((a, b) => a.team - b.team);
     const map = this.mapId() || pick(mapFor(n).filter((m) => m.min <= n + 1 || n < 3) .filter((m) => m.id !== this.lastMap).map((m) => m.id)) || 'grid'; this.lastMap = map;
-    this.sim = new Sim({ map, players: list, mode: this.set.mode, seed: 1 + ((Math.random() * 9999) | 0), minutes: 9, skill: SKILL[this.set.skill][1] }); this.setup = this.sim.setup(); this.acc = 0;
+    this.sim = new Sim({ map, players: list, mode: this.set.mode, seed: 1 + ((Math.random() * 9999) | 0), minutes: 9, skill: SKILL[this.set.skill][1] }); this.setup = this.sim.setup(); if (F || co) this.setup.teams = 1; this.acc = 0;
   }
   toLobby() { clearTimeout(this.timer); this.phase = 'lobby'; this.sim = null; const old = Date.now() - 60000; this.players = this.players.filter((p) => p.conn || p.off > old); this.players.forEach((p) => { p.ready = false; }); this.changed(); }
   note(t) { this.send(null, { k: 'note', t }); this.on.note?.(t); }
@@ -77,5 +83,5 @@ export class Host {
     for (const p of this.players) if (!p.conn && now - p.off > 12000) { const b = s.b.find((q) => q.pid === p.id); if (b && !b.bot) { b.bot = true; b.think = 0; } }
     this.acc += Math.min(ms, 1500) / 1000; while (this.acc >= 0.05) { this.acc -= 0.05; s.tick(0.05); if (++this.n % 2 === 0) { const b = s.snapshot(); this.send(null, b); this.on.snap?.(b); const e = s.drain(); if (e.length) { this.send(null, { k: 'ev', l: e }); this.on.events?.(e); } } if (this.n % 6 === 0 || s.over) { const i = { k: 'info', i: s.info() }; this.send(null, i); this.on.info?.(i.i); } if (s.over) return this.finish(); }
   }
-  finish() { const s = this.sim, b = s.b.map((q, i) => ({ i, name: q.name, id: q.pid, race: q.race, col: q.col, team: q.team, kills: Math.floor(q.kills), tier: q.tier, out: q.score, alive: q.alive, t: q.alive ? s.t : q.downAt, win: q.team === s.over.team })).sort((x, y) => y.win - x.win || y.alive - x.alive || y.t - x.t || y.kills - x.kills); this.results = { t: s.t, map: s.map.name, teams: !!this.set.teams, b }; this.phase = 'over'; this.timer = setTimeout(() => { this.phase = 'end'; this.sim = null; this.send(null, { k: 'end', results: this.results }); this.changed(); this.on.end?.(); }, 3500); }
+  finish() { const s = this.sim, b = s.b.map((q, i) => ({ i, name: q.name, id: q.pid, race: q.race, col: q.col, team: q.team, kills: Math.floor(q.kills), tier: q.tier, out: q.score, alive: q.alive, t: q.alive ? s.t : q.downAt, win: q.team === s.over.team })).sort((x, y) => y.win - x.win || y.alive - x.alive || y.t - x.t || y.kills - x.kills); this.results = { t: s.t, map: s.map.name, teams: !!this.setup.teams, b }; this.phase = 'over'; this.timer = setTimeout(() => { this.phase = 'end'; this.sim = null; this.send(null, { k: 'end', results: this.results }); this.changed(); this.on.end?.(); }, 3500); }
 }
