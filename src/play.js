@@ -8,7 +8,7 @@ import { Sound } from './audio.js';
 import { $, esc, clock, LOGO, colVars, Labels, MiniMap, podium, newsText } from './hud.js';
 
 const q = new URLSearchParams(location.search), solo = q.has('solo'), id = solo ? 'solo' : myId(), app = $('#app'), touch = matchMedia('(pointer:coarse)').matches;
-const snd = new Sound(); snd.voice = false; snd.vol = solo ? 0.8 : 0.5; snd.music = solo; if (store.get('mute')) snd.vol = 0;
+const snd = new Sound(); snd.vol = solo ? 0.8 : 0.5; snd.music = solo; if (store.get('mute')) snd.vol = 0;
 let code = (q.get('c') || '').toUpperCase().slice(0, 4), net = null, host = null, lob = null, setup = null, info = null, me = -1, view = null, screen = '', race = store.get('race', (Math.random() * 25) | 0), sel = new Set(), aim = null, tvOn = true, joined = false, labels, mini, bigMini, stream = true, hintAt = 0, watching = false, lastTarget = -1;
 
 app.innerHTML = `<canvas id="view"></canvas><div id="plates"></div><svg id="lasso"><rect/></svg><div id="ui"></div><div id="toast" role="status"></div><div id="net" hidden></div>`;

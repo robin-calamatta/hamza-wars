@@ -24,7 +24,7 @@ phone is a commander. No TV? **Play now** on the front page fills a map with com
 | Load or unload a garrison bunker | Load | E |
 | Look around | Two fingers, or drag on the little map | Scroll, arrow keys, Space for home |
 
-TV keys: `F` full screen, `M` music, `V` voice, `Enter` start.
+TV keys: `F` full screen, `M` music, `Enter` start.
 
 ## Run it at home
 

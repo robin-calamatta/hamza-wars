@@ -35,10 +35,10 @@ export function podium(res, me) {
 }
 export function newsText(e, setup, mode) { // turns an event into a line for the feed, or nothing
   const n = (i) => setup.players[i]?.name || '?', r = (i) => RACES[setup.players[i].race]; const [k, a, b] = e;
-  if (k === 'down') return { t: b >= 0 ? `${n(b)} destroyed ${n(a)}` : `${n(a)} is out`, c: setup.players[b >= 0 ? b : a].col, big: 1, say: b >= 0 ? `${n(b)} destroyed ${n(a)}'s bunker` : `${n(a)} is out` };
-  if (k === 'evo') return { t: `${n(a)} evolved: ${r(a).units[b][0]}`, c: setup.players[a].col, say: b === 4 ? `${n(a)} has reached level five. ${r(a).units[4][0]}!` : '' };
-  if (k === 'pow') return { t: `${n(a)}: ${r(a).power[1]}`, c: setup.players[a].col, say: ['nuke', 'hole', 'drop'].includes(e[5]) ? r(a).power[1] + '!' : '' };
-  if (k === 'king') return { t: `Bounty on ${n(a)}: kills count for more`, c: setup.players[a].col }; if (k === 'fusion') return a ? { t: 'Fusion round! New units are two in one', c: 2, big: 1, say: 'Fusion round! Units are spawning two in one.' } : { t: 'Fusion round over', c: 2 };
-  if (k === 'sudden') return { t: 'Sudden death! Bunkers are crumbling', c: 0, big: 1, say: 'Sudden death! The bunkers are crumbling.' }; if (k === 'core') { const p = setup.players.filter((q) => q.team === a); return p.length ? { t: `${p.length > 1 ? p.map((q) => q.name).join(' + ') : p[0].name} ${p.length > 1 ? 'hold' : 'holds'} the core`, c: p[0].col } : null; }
+  if (k === 'down') return { t: b >= 0 ? `${n(b)} destroyed ${n(a)}` : `${n(a)} is out`, c: setup.players[b >= 0 ? b : a].col, big: 1 };
+  if (k === 'evo') return { t: `${n(a)} evolved: ${r(a).units[b][0]}`, c: setup.players[a].col };
+  if (k === 'pow') return { t: `${n(a)}: ${r(a).power[1]}`, c: setup.players[a].col };
+  if (k === 'king') return { t: `Bounty on ${n(a)}: kills count for more`, c: setup.players[a].col }; if (k === 'fusion') return a ? { t: 'Fusion round! New units are two in one', c: 2, big: 1 } : { t: 'Fusion round over', c: 2 };
+  if (k === 'sudden') return { t: 'Sudden death! Bunkers are crumbling', c: 0, big: 1 }; if (k === 'core') { const p = setup.players.filter((q) => q.team === a); return p.length ? { t: `${p.length > 1 ? p.map((q) => q.name).join(' + ') : p[0].name} ${p.length > 1 ? 'hold' : 'holds'} the core`, c: p[0].col } : null; }
   if (k === 'train') return { t: 'Train coming. Clear the tracks', c: 5 }; if (k === 'shift') return null; return null;
 }
