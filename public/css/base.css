@@ -26,3 +26,5 @@ a{color:var(--amber)}:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .plate em,.tm{font-style:normal;background:#0b1210;color:#fff;padding:0 4px;margin-right:5px;font-weight:700}.plate.ally b{box-shadow:0 0 0 2px #4db4ff}
 .updating{position:fixed;inset:0;display:grid;place-content:center;background:var(--bg);color:var(--amber);font:800 26px Tektur,sans-serif;z-index:99}
+.force{min-height:48px;padding:10px 18px;background:none;border:2px solid var(--amber);color:var(--amber);font-weight:700;font-size:17px}.hold{display:grid;gap:2px;text-align:center}.hold b{font-size:19px}.hold small{color:var(--dim)}
+.ask{background:var(--bg);color:var(--ink);border:1px solid var(--line);margin:auto;padding:22px;width:min(440px,calc(100vw - 24px))}.ask[open]{display:grid;gap:14px}.ask::backdrop{background:#000b}.ask h2,.ask p{margin:0}.ask h2{font-size:26px}.ask p{font-size:17px;line-height:1.4}

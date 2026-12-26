@@ -29,6 +29,11 @@ export class MiniMap {
   at(e) { const r = this.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * this.m.w, y: (e.clientY - r.top) / r.height * this.m.h }; }
 }
 
+// The host can start without everyone, but has to confirm it. Resolves to true for "start anyway".
+export function askForce(names) {
+  document.querySelector('.ask')?.remove(); const d = document.createElement('dialog'), n = names.length, who = n > 4 ? `${names.slice(0, 3).join(', ')} and ${n - 3} others` : names.join(', ').replace(/, ([^,]*)$/, ' and $1'); d.className = 'ask'; d.innerHTML = `<h2>Start without everyone ready?</h2><p><b>${esc(who)}</b> ${n > 1 ? 'are' : 'is'} not ready yet. The battle will start for them too.</p><button class="go" data-r="0" autofocus>Keep waiting</button><button class="force" data-r="1">Start anyway</button>`; document.body.append(d); d.showModal();
+  return new Promise((ok) => { d.onclick = (e) => { const b = e.target.closest('button'); if (b) d.returnValue = b.dataset.r; if (b || e.target === d) d.close(); }; d.onclose = () => { d.remove(); ok(d.returnValue === '1'); }; });
+}
 export function podium(res, me) {
   const w = res.b.filter((b) => b.win), tm = (b) => (res.teams ? `<em class="tm">${'ABCDE'[b.team]}</em>` : ''), title = w.length > 1 ? w.map((b) => esc(b.name)).join(' + ') : esc(w[0]?.name || 'Nobody');
   return `<div class="podium" style="${colVars(w[0]?.col ?? 0)}"><p class="over">${w.some((b) => b.id === me) ? 'You win' : 'Winner'}</p><h1>${title}</h1><p class="sub">${esc(RACES[w[0]?.race ?? 0].name)} took ${esc(res.map)} in ${clock(res.t)}</p>

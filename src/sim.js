@@ -2,7 +2,7 @@
 import { TYPES, RACES, EVOLVE, LEVELS, HERO0 } from './races.js';
 import { makeMap, blocks, trainAt, phaseAt, rng, CELL, T } from './maps.js';
 
-export const BASE_HP = 3600, BASE_R = 3.2, GARRISON = 8, CORE_R = 5, CORE_WIN = 90;
+export const BASE_HP = 9000, BASE_R = 3.2, GARRISON = 8, CORE_R = 5, CORE_WIN = 90;
 const ROLE = { // starting numbers for a weight 1, level 1 unit
   M: { hp: 122, dps: 16.5, range: 1.3, speed: 6, every: 0.75 },
   R: { hp: 68, dps: 12, range: 7, speed: 4.8, every: 1.05 },
@@ -123,12 +123,20 @@ export class Sim {
   clear(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.9); for (let i = 1; i <= n; i++) { const c = this.map.g[this.cell(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)]; if (c === T.ACID || blocks(c, this.t)) return false; } return true; }
   step(u, dx, dy) { const m = this.map, fly = STATS[u.k].fly; let nx = Math.max(0.8, Math.min(m.w - 0.8, u.x + dx)), ny = Math.max(0.8, Math.min(m.h - 0.8, u.y + dy));
     if (!fly && !blocks(m.g[this.cell(u.x, u.y)], this.t)) { if (blocks(m.g[this.cell(nx, ny)], this.t)) { if (!blocks(m.g[this.cell(nx, u.y)], this.t)) ny = u.y; else if (!blocks(m.g[this.cell(u.x, ny)], this.t)) nx = u.x; else return; } } u.x = nx; u.y = ny; }
-  heading(u, gx, gy) { // unit vector towards the goal
-    const s = STATS[u.k]; let tx = gx, ty = gy; const far = Math.hypot(gx - u.x, gy - u.y);
-    if (!s.fly && !(far < 26 && this.clear(u.x, u.y, gx, gy))) { const { gw, gh } = this.map, p = this.free(gx, gy), f = this.field(this.cell(p[0], p[1])), c = this.cell(u.x, u.y), x = c % gw, y = (c / gw) | 0; let best = f[c], bx = -1, by = -1;
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= gw || b >= gh) continue; const v = f[b * gw + a]; if (v < best && !(i && j && (f[y * gw + a] === 65535 || f[b * gw + x] === 65535))) { best = v; bx = a; by = b; } }
-      if (bx < 0) { if (f[c] === 65535) return [0, 0]; } else { tx = (bx + 0.5) * CELL; ty = (by + 0.5) * CELL; } }
-    const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d];
+  heading(u, gx, gy, wide) { // unit vector towards the goal: straight there if nothing is in the way, otherwise to the furthest point of the way round that it can see
+    const fly = STATS[u.k].fly, far = Math.hypot(gx - u.x, gy - u.y); if (!(this.t < u.wt && Math.abs(gx - u.wgx) < 0.8 && Math.abs(gy - u.wgy) < 0.8 && Math.hypot(u.wx - u.x, u.wy - u.y) > 0.7)) { u.wt = this.t + 0.35 + this.R() * 0.2; u.wgx = gx; u.wgy = gy; [u.wx, u.wy] = this.waypoint(u, gx, gy, far, fly, wide); }
+    if (u.wx === null) return [0, 0]; const dx = u.wx - u.x, dy = u.wy - u.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d];
+  }
+  waypoint(u, gx, gy, far, fly, wide) {
+    // An attacking army comes on a broad front: every unit keeps to its own side of the straight line and closes in at the end.
+    const side = wide ? (u.i * 0.618034 % 1 - 0.5) * 2 * Math.max(0, Math.min(1, (far - 9) / 25)) : 0;
+    const off = (x, y) => { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy) || 1, k = side * Math.min(16, d * 0.4); return [Math.max(1.5, Math.min(this.map.w - 1.5, x - dy / d * k)), Math.max(1.5, Math.min(this.map.h - 1.5, y + dx / d * k))]; };
+    if (side) { const p = off(gx, gy); if (fly || this.clear(u.x, u.y, p[0], p[1])) return p; } if (fly || this.clear(u.x, u.y, gx, gy)) return [gx, gy];
+    const { gw, gh } = this.map, p = this.free(gx, gy), f = this.field(this.cell(p[0], p[1])); let c = this.cell(u.x, u.y), out = null; if (f[c] === 65535 && !blocks(this.map.g[c], this.t)) return [null, null];
+    for (let n = 0; n < 40; n++) { const x = c % gw, y = (c / gw) | 0; let best = f[c], to = -1;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= gw || b >= gh) continue; const v = f[b * gw + a]; if (v < best && !(i && j && (f[y * gw + a] === 65535 || f[b * gw + x] === 65535))) { best = v; to = b * gw + a; } }
+      if (to < 0) break; c = to; const q = [(c % gw + 0.5) * CELL, (((c / gw) | 0) + 0.5) * CELL]; if (!out || this.clear(u.x, u.y, q[0], q[1])) out = q; else if (n > 3) break; }
+    if (!out) return [gx, gy]; if (side) { const q = off(out[0], out[1]); if (this.clear(u.x, u.y, q[0], q[1]) && f[this.cell(q[0], q[1])] !== 65535) return q; } return out;
   }
   bucket() { const H = this.hash = new Map(); for (const u of this.units.values()) { const k = ((u.y / 4) | 0) * 512 + ((u.x / 4) | 0); const l = H.get(k); if (l) l.push(u); else H.set(k, [u]); } }
   around(x, y, r, fn) { const a = Math.max(0, ((x - r) / 4) | 0), b = ((x + r) / 4) | 0, c = Math.max(0, ((y - r) / 4) | 0), d = ((y + r) / 4) | 0; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const l = this.hash.get(j * 512 + i); if (l) for (const u of l) if (u.hp > 0) fn(u); } }
@@ -177,7 +185,7 @@ export class Sim {
   base(b, dt) {
     if (!b.alive) { b.haz = Math.max(0, b.haz - dt); if (b.bot && b.haz <= 0) { const l = [...this.units.values()]; if (l.length) { const u = l[(this.R() * l.length) | 0]; this.hazard(b.i, u.x, u.y); } } return; }
     const r = RACES[b.race], n = this.b.length, tier = STATS[b.race * LEVELS + b.tier];
-    b.hide = Math.max(0, b.hide - dt); b.over = Math.max(0, b.over - dt); if (this.t - b.hit > 8 && !this.sudden) b.hp = Math.min(b.max, b.hp + 9 * dt); if (this.sudden) this.hitBase(b, 45 * dt, -2);
+    b.hide = Math.max(0, b.hide - dt); b.over = Math.max(0, b.over - dt); if (this.t - b.hit > 8 && !this.sudden) b.hp = Math.min(b.max, b.hp + 15 * dt); if (this.sudden) this.hitBase(b, 45 * dt, -2);
     if (!b.alive) return;
     if (b.to) { const dx = b.to[0] - b.x, dy = b.to[1] - b.y, d = Math.hypot(dx, dy), s = 6 * dt; if (d < s) { b.x = b.to[0]; b.y = b.to[1]; b.to = null; } else { b.x += dx / d * s; b.y += dy / d * s; } }
     if (((this.t / 2) | 0) !== b.lt) { b.lt = (this.t / 2) | 0; b.log.push(b.hp); if (b.log.length > 7) b.log.shift(); }
@@ -229,7 +237,7 @@ export class Sim {
     const flee = u.m === 1 && u.run && dg > 4;
     if (has && ds <= range) { u.a = Math.atan2(tx - u.x, ty - u.y); u.atk = 1; if (u.cd <= 0) { u.cd = s.every / (u.buff > 0 ? 1.2 : 1); this.strike(u, s, tx, ty, e || { base: b }); if (fused && (e ? e.hp > 0 : 1)) this.strike(u, fused, tx, ty, e || { base: b }, 0.55); if (u.hp <= 0) return; } if (flee) [vx, vy] = this.heading(u, gx, gy); }
     else if (has && !flee) { if (s.trait === 'leap' && u.leap <= 0 && ds < 7 && ds > 1.5) { u.leap = 5; const n = 6, q = Math.max(0, ds - 0.6); for (let i = 0; i < n; i++) this.step(u, (tx - u.x) / (ds + gap) * q / n, (ty - u.y) / (ds + gap) * q / n); u.cd = 0; } else [vx, vy] = this.heading(u, tx, ty); }
-    else if (u.m) [vx, vy] = this.heading(u, gx, gy);
+    else if (u.m) [vx, vy] = this.heading(u, gx, gy, u.m === 2 || this.b[u.o].stream === -2);
     const v = s.speed * slow * (u.buff > 0 ? 1.4 : 1) * dt * (u.atk && flee ? 0.7 : 1); let px = vx * v, py = vy * v;
     this.around(u.x, u.y, 1.8, (q) => { if (q === u || STATS[q.k].fly !== s.fly) return; const dx = u.x - q.x, dy = u.y - q.y, d = Math.hypot(dx, dy) || 0.01, need = s.rad + STATS[q.k].rad; if (d < need) { const f = Math.min(0.16, (need - d) * 0.35) * STATS[q.k].w / (s.w + STATS[q.k].w); px += (dx / d + (u.i % 3 - 1) * 0.1) * f; py += (dy / d) * f; } });
     if (!s.fly) for (const q of this.b) if (q.alive) { const dx = u.x + px - q.x, dy = u.y + py - q.y, d = Math.hypot(dx, dy) || 0.01, r = BASE_R + s.rad * 0.6; if (d < r) { px += dx / d * (r - d) + (-dy / d) * 0.05; py += dy / d * (r - d) + (dx / d) * 0.05; } }

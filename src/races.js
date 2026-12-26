@@ -338,7 +338,7 @@ export const KINDS = {
 };
 export const ROLES = { M: 'Melee', R: 'Ranged', F: 'Flying' };
 export const LEVELS = 10;
-export const EVOLVE = [0, 10, 24, 42, 64, 90, 120, 154, 192, 235]; // kills needed for each level
+export const EVOLVE = [0, 16, 40, 74, 116, 166, 226, 296, 376, 466]; // kills needed for each level
 
 export const COLORS = ['#ff3b30', '#2f8bff', '#ffd60a', '#34d058', '#ff7ad9', '#ff8c1a', '#9b5cff', '#19e3d6', '#f4f4f4', '#b0ff2b',
   '#c0632f', '#0fa07a', '#ff9e80', '#5a6bff', '#c9a227', '#d1006c', '#7fd3ff', '#8aa05a', '#d9b3ff', '#8a94a0'];

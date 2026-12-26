@@ -7,7 +7,7 @@ const N = +process.argv[2] || 24; let bad = 0; const wins = {}, plays = {}, plac
 for (let g = 0; g < N; g++) {
   const map = MAPS[g % MAPS.length], n = g % 3 === 0 ? map.max : g % 3 === 1 ? map.min : Math.round((map.min + map.max) / 2), pool = RACES.map((_, i) => i).sort(() => Math.random() - 0.5);
   const mode = g % 5 === 4 ? 'core' : 'last', teams = g % 7 === 6 && n >= 4 ? 2 : 0;
-  const s = new Sim({ map: map.id, mode, seed: g + 1, minutes: 9, players: Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, race: pool[i], col: i, team: teams ? i % teams : i, bot: 1 })) });
+  const s = new Sim({ map: map.id, mode, seed: g + 1, minutes: 14, players: Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, race: pool[i], col: i, team: teams ? i % teams : i, bot: 1 })) });
   let worst = 0, sum = 0, k = 0, most = 0; while (!s.over && s.t < 1500) { const a = performance.now(); s.tick(0.05); const d = performance.now() - a; worst = Math.max(worst, d); sum += d; k++; most = Math.max(most, s.units.size); if (k % 40 === 0) { const r = readSnap(s.snapshot()); if (r.u.some((u) => !(u.x >= 0 && u.y >= 0))) { bad++; console.log('BAD POSITION', map.id); break; } } if (k % 900 === 0) { const c = Sim.load(s.save()); c.tick(0.05); } s.drain(); }
   if (!s.over) { bad++; console.log('NEVER ENDED', map.id, n); continue; }
   times.push(s.t); const dn = s.b.filter((b) => !b.alive).map((b) => b.downAt / 60).sort((a, b) => a - b); slow = Math.max(slow, sum / k); tiers.push(Math.max(...s.b.map((b) => b.tier)));
