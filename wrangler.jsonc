@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hamza-wars",
+  "main": "worker/index.js",
+  "build": { "command": "npm run build" },
+  "vars": { "HOME": "https://hamzawars.pages.dev" },
+  "dev": { "port": 1003, "ip": "0.0.0.0" },
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/play", "/tv", "/api/*", "/ws/*"] },
+  "durable_objects": { "bindings": [ { "name": "ROOM", "class_name": "Room" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Room"] } ]
+}

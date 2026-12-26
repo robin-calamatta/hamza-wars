@@ -1,0 +1,70 @@
+# Hamza Wars
+
+**Play it: https://hamzawars.pages.dev** (TV screen: https://hamzawars.pages.dev/tv)
+
+![A battle in Neon Alley](public/img/battle.jpg)
+
+A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft bunker maps. The TV is the battlefield and every
+phone is a commander. No TV? **Play now** on the front page fills a map with computer players.
+
+- 25 races, each with its own bunker, power and five levels of unit (125 units)
+- 12 maps that grow with the number of bunkers, with a big open arena in the middle of each
+- Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
+- Fusion rounds, bounties, a core worth holding, trains, folding bridges, acid and meteors
+- Last bunker standing or King of the Core, with or without teams
+
+## Controls
+
+| | Phone | Computer |
+| --- | --- | --- |
+| Select | Drag a box, or tap a unit (twice for all of that type) | Drag a box |
+| Send | Tap the ground or a bunker | Right-click |
+| Everyone at once | MASS | M |
+| Power | The round button | Q |
+| Load or unload a garrison bunker | Load | E |
+| Look around | Two fingers, or drag on the little map | Scroll, arrow keys, Space for home |
+
+TV keys: `F` full screen, `M` music, `V` voice, `Enter` start.
+
+## Run it at home
+
+Needs [Node.js](https://nodejs.org) 22 or newer. Everyone must be on the same Wi-Fi.
+
+    npm install
+    npm run party
+
+Open the address it prints on the TV.
+
+## Deploy (Cloudflare free plan)
+
+The game is a Worker, and `pages/` is a tiny Pages project that gives it the `hamzawars.pages.dev` address.
+Both are connected to this repo, so **`git push` to `main` deploys**. To deploy by hand:
+
+    npm install
+    npx wrangler login
+    npm run deploy                        # the game
+    npx wrangler pages deploy --cwd pages # only if pages/ changed
+
+First-time setup in the Cloudflare dashboard, under Workers & Pages:
+
+1. Create a **Worker** from this repo, named `hamza-wars`. Deploy command `npx wrangler deploy`, no build command.
+2. Then create a **Pages** project from this repo, named `hamzawars`. Root directory `pages`, output directory `public`, no build command.
+
+After changing files the app keeps offline, raise `hw-1` in `public/sw.js`.
+
+## Where things are
+
+| File | What's in it |
+| --- | --- |
+| `src/races.js` | Every race, unit, trait and power description. Start here to add one |
+| `src/sim.js` | The battle: movement, combat, powers, computer players |
+| `src/maps.js` | The map generator |
+| `src/models.js` | Every unit and bunker model, built from simple shapes |
+| `src/view.js` | The 3D renderer, animation and effects |
+| `src/host.js` | Lobby and match flow, for the TV and for solo play |
+| `src/tv.js`, `src/play.js`, `src/home.js` | The three screens |
+| `worker/index.js` | Passes messages between the TV and the phones |
+| `test/sim.mjs` | `npm test` plays full matches between computer players |
+
+The TV runs the whole battle and the server only passes messages, so it fits easily in the free plan. TV browsers can be slow: the
+game lowers its own detail to keep up, and a laptop on HDMI looks best.

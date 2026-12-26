@@ -1,0 +1,23 @@
+{
+  "name": "hamza-wars",
+  "version": "1.0.0",
+  "description": "A cyberpunk bunker war for up to 20 players. The TV is the battlefield, phones are the controllers.",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "esbuild src/tv.js src/play.js src/home.js --bundle --minify --format=esm --target=es2020 --outdir=public/js",
+    "dev": "wrangler dev",
+    "party": "node scripts/party.mjs",
+    "deploy": "wrangler deploy",
+    "test": "node test/sim.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/saira-semi-condensed": "^6.0.0",
+    "@fontsource/tektur": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
+  }
+}
