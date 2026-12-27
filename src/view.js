@@ -56,7 +56,10 @@ export function hamzaGeometry(r = 0.13) { // the hamza letter, our emblem
 }
 
 let beamT; const BEAM = () => { if (!beamT) { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,255,255,.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 128); beamT = new THREE.CanvasTexture(c); } return beamT; };
+/* the glow pass bleaches bright colours, so with it on they are drawn purer and deeper */
+const deep = (c) => { const m = Math.min(c.r, c.g, c.b) * 0.9; return new THREE.Color(c.r - m, c.g - m, c.b - m).multiplyScalar(0.5); };
 const SIDEC = Object.fromEntries(Object.entries(SIDE).map(([k, v]) => [k, new THREE.Color(v)])), TEAMC = TEAMS.map((c) => new THREE.Color(c));
+const DEEP = new Map([...Object.values(SIDEC), ...TEAMC].map((c) => [c, deep(c)]));
 export class View {
   constructor(canvas, { quality = 3, max = quality, tv = false } = {}) {
     this.canvas = canvas; this.q = quality; this.tv = tv; this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -76,7 +79,7 @@ export class View {
     this.q = q; const dpr = window.devicePixelRatio || 1; this.dpr = q >= 3 ? Math.min(dpr, 1.5) : q === 2 ? Math.min(dpr, 1) : q === 1 ? Math.min(dpr, this.tv ? 1 : 1.75) : this.tv ? 0.7 : Math.min(dpr, 1.1);
     const sh = q >= 3; if (this.r.shadowMap.enabled !== sh) { this.r.shadowMap.enabled = sh; this.mat.needsUpdate = true; this.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); } this.sun.castShadow = sh; this.sun.shadow.mapSize.set(2048, 2048);
     this.composer = null; if (q >= 2) { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q >= 3 ? 4 : 0 }); this.composer = new EffectComposer(this.r, t); this.composer.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.45, 0.95); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass()); }
-    if (this.w) this.resize(true);
+    if (this.bases && this.setup) this.recolour(); if (this.w) this.resize(true);
   }
   offset() { const s = this.shift || 0; if (!this.w || s === this.shifted && this.w === this.sw && this.h === this.sh) return; this.shifted = s; this.sw = this.w; this.sh = this.h; const x = s ? this.w * 0.17 : 0; if (x) this.cam.setViewOffset(this.w, this.h, -x, 0, this.w, this.h); else this.cam.clearViewOffset(); }
   resize(force) { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); if (this.composer) { this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); } this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.map && this.tv) this.frameAll(); }
@@ -213,7 +216,8 @@ export class View {
   adapt(dt) { if (this.fixed || document.hidden) return; this.fpsAt += dt; this.frames++; if (this.fpsAt > 2) { const f = this.frames / this.fpsAt; this.fps = f; this.slowFor = f < 27 ? this.slowFor + 1 : 0; this.fpsAt = this.frames = 0; if (this.slowFor >= 2 && this.q > 0) { this.slowFor = 0; this.setQuality(this.q - 1); } } }
   // Who is this to me? On a phone everything is you, ally or enemy. The TV has no "me", so it shows teams.
   side(o) { const p = this.setup.players, me = p[this.me]; return o === this.me ? 'me' : me && p[o]?.team === me.team ? 'ally' : 'foe'; }
-  tint(o) { const p = this.setup.players[o]; if (this.tv || !this.setup.players[this.me]) return this.setup.teams ? TEAMC[p.team % 5] : RGB[p.col]; return this.own ? RGB[p.col] : SIDEC[this.side(o)]; }
+  tint(o) { const c = this.tint0(o); return this.composer && DEEP.get(c) || c; }
+  tint0(o) { const p = this.setup.players[o]; if (this.tv || !this.setup.players[this.me]) return this.setup.teams ? TEAMC[p.team % 5] : RGB[p.col]; return this.own ? RGB[p.col] : SIDEC[this.side(o)]; }
   recolour() { this.bases.forEach((q, i) => { for (const o of [q.r, q.pad, q.bm]) if (o) o.material.color.copy(this.tint(i)); }); }
   battle(dt) {
     const m = this.map, last = this.snaps.at(-1); for (const x of this.meshes.values()) x.n = 0; let sel = 0, rings = 0, bars = 0, marks = 0; const big = this.tv ? Math.max(1, Math.min(2.8, m.w / 150)) : 1; // on a TV the whole map is in view, so units are drawn larger there
@@ -230,7 +234,7 @@ export class View {
         if (st.hero && pal && marks < 20) { this.markM.setMatrixAt(marks, M4.compose(V.set(x, this.top0(u.k) * s + 2.1 + Math.sin(this.time * 4) * 0.35, y), Q.setFromEuler(E.set(Math.PI, this.time * 2, 0)), S.setScalar(own ? 1.25 : 0.95))); this.markM.setColorAt(marks++, tc); }
         // Health bars. Phones show one over every unit; the TV only over heroes and anyone hurt, or it would be all bars.
         if (bars < 700 && (right || st.hero || u.hp < 0.985)) { const w = (st.hero ? 3.6 : 0.95 + st.w * 0.45) * (this.tv ? 1.25 * big : 1), h = (st.hero ? 0.3 : 0.17) * (this.tv ? 1.5 * big : 1), top = (this.top0(u.k) * s) + 0.35 + bob; V.set(x, top, y); this.barB.setMatrixAt(bars, M4.compose(V, this.cam.quaternion, S.set(w + 0.1, h + 0.1, 1))); this.barB.setColorAt(bars, col.set('#050807')); const f2 = Math.max(0.02, u.hp); V.addScaledVector(RT, -w * (1 - f2) / 2); this.barF.setMatrixAt(bars, M4.compose(V, this.cam.quaternion, S.set(w * f2, h, 1)));
-          const p = this.setup.players[u.o], foe = mine && p.team !== mine.team; if (foe) col.set(SIDE.foe); else if (mine && u.o !== this.me) col.set(SIDE.ally); else if (mine) col.set(SIDE.me); else col.set(u.hp > 0.6 ? '#5cf06f' : u.hp > 0.3 ? '#ffd23a' : '#ff4b3e'); this.barF.setColorAt(bars++, col); }
+          const p = this.setup.players[u.o], foe = mine && p.team !== mine.team; if (mine) { const q = SIDEC[foe ? 'foe' : u.o === this.me ? 'me' : 'ally']; col.copy(this.composer ? DEEP.get(q) : q); } else col.set(u.hp > 0.6 ? '#5cf06f' : u.hp > 0.3 ? '#ffd23a' : '#ff4b3e'); this.barF.setColorAt(bars++, col); }
         if (this.selected.has(u.i) && sel < 80) { this.selM.setMatrixAt(sel, M4.compose(V.set(x, 0.07, y), Q.identity(), S.setScalar(r + 0.12 + Math.sin(this.time * 6) * 0.04))); this.selM.setColorAt(sel++, WHITE); } }
       for (const [i, v] of this.vis) { if (v.dead && !v.gone) { v.gone = 1; if (v.k !== undefined) this.noise('die', v.k, v.x, v.y); const c = new THREE.Color(RACES[TYPES[v.k]?.race ?? 0].c[2]); if (TYPES[v.k]?.hero) { this.boom(v.x, v.y, 4, 1); this.wave(v.x, v.y, 9, new THREE.Color('#ffd45a'), 0.9); } this.puff(v.x, v.h || 1, v.y, c, this.q >= 2 ? 9 : 5, 4.5, 0.55, 0.6, 2.5); this.puff(v.x, v.h || 1, v.y, RGB[this.setup.players[v.o]?.col ?? 0], 3, 3, 0.5, 0.5, 2); if (this.corpses.length < 70 && v.k !== undefined) this.corpses.push({ ...v, t: 0 }); this.vis.delete(i); } else if (v.seen < b.t - 0.5) this.vis.delete(i); }
       for (const c of this.corpses) { c.t += dt; const st = stat(c.k), f2 = Math.min(1, c.t / 0.35); this.put(c.k, c.x, (st.fly ? -Math.min(1.6, c.t * c.t * 9) : 0) - Math.max(0, c.t - 0.5) * 1.6, c.y, c.a, 1.5 * big * (st.hero ? this.big(c.k) : 1), RGB[this.setup.players[c.o]?.col ?? 0], c.ph, 0, 0, 0, -1.45 * f2); } this.corpses = this.corpses.filter((c) => c.t < 1.3); }
