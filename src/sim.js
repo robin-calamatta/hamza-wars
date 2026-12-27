@@ -2,7 +2,7 @@
 import { TYPES, RACES, EVOLVE, LEVELS, HERO0 } from './races.js';
 import { makeMap, blocks, trainAt, phaseAt, rng, CELL, T } from './maps.js';
 
-export const BASE_HP = 9000, BASE_R = 3.2, GARRISON = 8, CORE_R = 8, CORE_WIN = 90;
+export const BASE_HP = 34000, BASE_R = 3.2, GARRISON = 8, CORE_R = 8, CORE_WIN = 90;
 const ROLE = { // starting numbers for a weight 1, level 1 unit
   M: { hp: 122, dps: 16.5, range: 1.3, speed: 6, every: 0.75 },
   R: { hp: 68, dps: 12, range: 7, speed: 4.8, every: 1.05 },
@@ -31,7 +31,7 @@ export class Sim {
   constructor({ map, players, mode = 'last', seed = 1, minutes = 10, skill = 1 }) {
     this.cfg = { map, mode, seed, minutes, skill }; this.R = rng(seed * 31 + 7); this.t = 0; this.next = 1; this.units = new Map(); this.ev = []; this.zones = []; this.dead = []; this.over = null; this.first = 0;
     this.map = makeMap(map, players.length, seed); this.fields = new Map(); this.phase = 0; this.fusion = 0; this.core = { by: -1, n: 0, score: {} }; this.meteor = 12;
-    const n = players.length; this.cap = n <= 4 ? 36 : n <= 8 ? 30 : n <= 12 ? 24 : n <= 16 ? 20 : 17;
+    const n = players.length; this.cap = n <= 4 ? 120 : n <= 8 ? 85 : n <= 12 ? 65 : n <= 16 ? 52 : 44;
     this.b = players.map((p, i) => ({ i, pid: p.id, name: p.name, race: p.race, col: p.col, team: p.team ?? i, bot: !!p.bot, x: this.map.bases[i].x, y: this.map.bases[i].y, hp: BASE_HP, max: BASE_HP, alive: true, kills: 0, score: 0, tier: 0,
       spawn: i * 0.07, cd: 0, tg: 0, power: 0.25, hit: -99, inside: [], stream: -1, ax: 0, ay: 0, hide: 0, over: 0, haz: 0, log: [], think: 3 + this.R() * 4, atk: 0, downAt: 0, to: null, hero: 0, hcd: 0, hab: 0.4 }));
     for (const b of this.b) { for (let k = 0; k < 5; k++) this.add(b.i, b.race * LEVELS, b.x + Math.cos(k * 1.26) * 5, b.y + Math.sin(k * 1.26) * 5); if (RACES[b.race].kind === 'garrison') this.load(b.i); }
@@ -111,14 +111,14 @@ export class Sim {
   cell(x, y) { const m = this.map; return Math.max(0, Math.min(m.gh - 1, (y / CELL) | 0)) * m.gw + Math.max(0, Math.min(m.gw - 1, (x / CELL) | 0)); }
   free(x, y, fly) { x = Math.max(1, Math.min(this.map.w - 1, x)); y = Math.max(1, Math.min(this.map.h - 1, y)); if (fly || !blocks(this.map.g[this.cell(x, y)], this.t)) return [x, y];
     for (let r = 1; r < 24; r++) for (let a = 0; a < 6.28; a += 0.5) { const p = x + Math.cos(a) * r, q = y + Math.sin(a) * r; if (p > 1 && q > 1 && p < this.map.w - 1 && q < this.map.h - 1 && !blocks(this.map.g[this.cell(p, q)], this.t)) return [p, q]; } return [x, y]; }
-  field(goal) { // distance from every cell to the goal, going round walls
-    let f = this.fields.get(goal); if (f) return f;
+  field(goal, lim = 1e9) { // distance from every cell to the goal, going round walls. With a limit it only looks that far, which is much cheaper
+    const key = lim < 1e9 ? goal + 1e6 : goal; let f = this.fields.get(key); if (f) return f;
     const { gw, gh, g } = this.map; f = new Uint16Array(gw * gh).fill(65535); f[goal] = 0; const Q = [[goal]];
-    for (let d = 0; d < Q.length; d++) { const L = Q[d]; if (!L) continue; for (const c of L) { if (f[c] !== d) continue; const x = c % gw, y = (c / gw) | 0;
+    for (let d = 0; d < Q.length && d <= lim; d++) { const L = Q[d]; if (!L) continue; for (const c of L) { if (f[c] !== d) continue; const x = c % gw, y = (c / gw) | 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= gw || b >= gh) continue; const k = b * gw + a; if (blocks(g[k], this.t)) continue;
         if (i && j && (blocks(g[y * gw + a], this.t) || blocks(g[b * gw + x], this.t))) continue;
         const nd = d + (i && j ? 7 : 5) + (g[k] === T.ACID ? 8 : g[k] === T.RAIL ? 2 : 0); if (nd < f[k]) { f[k] = nd; (Q[nd] = Q[nd] || []).push(k); } } } }
-    if (this.fields.size > 90) this.fields.delete(this.fields.keys().next().value); this.fields.set(goal, f); return f;
+    if (this.fields.size > 160) this.fields.delete(this.fields.keys().next().value); this.fields.set(key, f); return f;
   }
   clear(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.9); for (let i = 1; i <= n; i++) { const c = this.map.g[this.cell(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)]; if (c === T.ACID || blocks(c, this.t)) return false; } return true; }
   step(u, dx, dy) { const m = this.map, fly = STATS[u.k].fly; let nx = Math.max(0.8, Math.min(m.w - 0.8, u.x + dx)), ny = Math.max(0.8, Math.min(m.h - 0.8, u.y + dy));
@@ -132,7 +132,7 @@ export class Sim {
     const side = wide ? (u.i * 0.618034 % 1 - 0.5) * 2 * Math.max(0, Math.min(1, (far - 9) / 25)) : 0;
     const off = (x, y) => { const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy) || 1, k = side * Math.min(16, d * 0.4); return [Math.max(1.5, Math.min(this.map.w - 1.5, x - dy / d * k)), Math.max(1.5, Math.min(this.map.h - 1.5, y + dx / d * k))]; };
     if (side) { const p = off(gx, gy); if (fly || this.clear(u.x, u.y, p[0], p[1])) return p; } if (fly || this.clear(u.x, u.y, gx, gy)) return [gx, gy];
-    const { gw, gh } = this.map, p = this.free(gx, gy), f = this.field(this.cell(p[0], p[1])); let c = this.cell(u.x, u.y), out = null; if (f[c] === 65535 && !blocks(this.map.g[c], this.t)) return [null, null];
+    const { gw, gh } = this.map, near = far < 18, p = near ? this.free(gx, gy) : this.free(Math.floor(gx / 8) * 8 + 4, Math.floor(gy / 8) * 8 + 4); let c = this.cell(u.x, u.y), out = null, f = this.field(this.cell(p[0], p[1]), near ? 130 : undefined); if (near && f[c] === 65535) f = this.field(this.cell(p[0], p[1])); // a far goal is rounded to a block so a whole army shares one map of the way if (f[c] === 65535 && !blocks(this.map.g[c], this.t)) return [null, null];
     for (let n = 0; n < 40; n++) { const x = c % gw, y = (c / gw) | 0; let best = f[c], to = -1;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = x + i, b = y + j; if (a < 0 || b < 0 || a >= gw || b >= gh) continue; const v = f[b * gw + a]; if (v < best && !(i && j && (f[y * gw + a] === 65535 || f[b * gw + x] === 65535))) { best = v; to = b * gw + a; } }
       if (to < 0) break; c = to; const q = [(c % gw + 0.5) * CELL, (((c / gw) | 0) + 0.5) * CELL]; if (!out || this.clear(u.x, u.y, q[0], q[1])) out = q; else if (n > 3) break; }
@@ -185,13 +185,13 @@ export class Sim {
   base(b, dt) {
     if (!b.alive) { b.haz = Math.max(0, b.haz - dt); if (b.bot && b.haz <= 0) { const l = [...this.units.values()]; if (l.length) { const u = l[(this.R() * l.length) | 0]; this.hazard(b.i, u.x, u.y); } } return; }
     const r = RACES[b.race], n = this.b.length, tier = STATS[b.race * LEVELS + b.tier];
-    b.hide = Math.max(0, b.hide - dt); b.over = Math.max(0, b.over - dt); if (this.t - b.hit > 8 && !this.sudden) b.hp = Math.min(b.max, b.hp + 15 * dt); if (this.sudden) this.hitBase(b, 45 * dt, -2);
+    b.hide = Math.max(0, b.hide - dt); b.over = Math.max(0, b.over - dt); if (this.t - b.hit > 8 && !this.sudden) b.hp = Math.min(b.max, b.hp + 56 * dt); if (this.sudden) this.hitBase(b, 45 * dt, -2);
     if (!b.alive) return;
     if (b.to) { const dx = b.to[0] - b.x, dy = b.to[1] - b.y, d = Math.hypot(dx, dy), s = 6 * dt; if (d < s) { b.x = b.to[0]; b.y = b.to[1]; b.to = null; } else { b.x += dx / d * s; b.y += dy / d * s; } }
     if (((this.t / 2) | 0) !== b.lt) { b.lt = (this.t / 2) | 0; b.log.push(b.hp); if (b.log.length > 7) b.log.shift(); }
     const was = b.power; b.power = Math.min(1, b.power + dt / (r.kind === 'power' ? 48 : 75)); if (was < 1 && b.power >= 1) this.ev.push(['ready', b.i]);
     // Units appear by themselves. Whoever is behind gets them faster, and so does whoever holds the core.
-    const lead = Math.max(...this.b.map((q) => (q.alive ? q.tier : 0))), rate = (1.55 + n * 0.05) * (b.bot ? 1 / this.cfg.skill : 1) / (1 + 0.07 * (lead - b.tier) + (this.core.by === b.team ? 0.25 : 0));
+    const lead = Math.max(...this.b.map((q) => (q.alive ? q.tier : 0))), rate = (0.62 + n * 0.022) * (b.bot ? 1 / this.cfg.skill : 1) / (1 + 0.07 * (lead - b.tier) + (this.core.by === b.team ? 0.25 : 0));
     b.spawn -= dt; if (b.spawn <= 0) { if (this.pop(b.i) + tier.w <= this.room(b)) { const [x, y] = this.rally(b), a = this.R() * 6.28, u = this.add(b.i, b.race * LEVELS + b.tier, b.x + (x - b.x) * 0.55 + Math.cos(a), b.y + (y - b.y) * 0.55 + Math.sin(a)); b.spawn += rate * tier.w;
         if (this.fusion) { let f = Math.max(0, b.tier - 4 + ((this.R() * 6) | 0)); if (f >= b.tier) f++; u.f = b.race * LEVELS + Math.min(LEVELS - 1, f === b.tier ? 0 : f); u.mh *= 1.3; u.hp = u.mh; }
         const q = b.stream >= 0 && this.b[b.stream]; if (q && q.alive) { u.m = 2; u.gb = q.i; u.gx = q.x; u.gy = q.y; u.ox = u.oy = 0; } else if (b.stream === -2) { u.m = 1; u.gx = b.sx; u.gy = b.sy; u.ox = Math.cos(a) * 3; u.oy = Math.sin(a) * 3; } else { u.m = 1; u.gx = x + Math.cos(a) * 3; u.gy = y + Math.sin(a) * 3; u.ox = u.oy = 0; } } else b.spawn = 0.5; }
@@ -270,10 +270,10 @@ export class Sim {
       if (go) this.power(b.i); }
     if (b.hab >= 1 && b.hero) { const h = this.units.get(b.hero), id = h && STATS[h.k].ability[0], n = h ? this.foes(b.i, h.x, h.y, 8.5).length : 0; if (h && (n >= 4 || (n >= 2 && h.hp < h.mh * 0.5) || (id === 'vanish' ? false : n >= 1 && h.hp < h.mh * 0.3))) this.heroPower(b.i); }
     if (near.length >= 6 && near.length > mine.filter((u) => Math.hypot(u.x - b.x, u.y - b.y) < 14).length * 0.7 && b.atk) { b.atk = 0; b.stream = -1; this.order(b.i, null, ...this.rally(b), -1, true); return; }
-    if (force >= this.cap * 0.55 || (b.atk && force > this.cap * 0.2)) { if (b.atk && b.stream >= 0 && this.b[b.stream].alive && this.R() < 0.85) { for (const u of mine) if (!u.m && !u.tg) this.order(b.i, [u.i], this.b[b.stream].x, this.b[b.stream].y, b.stream); return; }
+    if (force >= this.cap * 0.3 || (b.atk && force > this.cap * 0.1)) { if (b.atk && b.stream >= 0 && this.b[b.stream].alive && this.R() < 0.85) { for (const u of mine) if (!u.m && !u.tg) this.order(b.i, [u.i], this.b[b.stream].x, this.b[b.stream].y, b.stream); return; }
       if (this.R() < (this.cfg.mode === 'core' ? 0.6 : 0.15) && this.core.by !== b.team) { b.stream = -1; b.atk = 0; this.order(b.i, null, this.map.w / 2, this.map.h / 2); return; }
       const l = this.b.filter((q) => q.alive && !this.ally(b.i, q.i)).map((q) => [Math.hypot(q.x - b.x, q.y - b.y) * (0.6 + 0.6 * q.hp / q.max) * (0.6 + this.R() * 0.8) * (q.i === this.king ? 0.8 : 1), q]).sort((p, q) => p[0] - q[0]); if (l.length) { this.mass(b.i, l[0][1].i, true); b.atk = 1; } }
-    else if (b.atk && force < this.cap * 0.2) { b.atk = 0; b.stream = -1; }
+    else if (b.atk && force < this.cap * 0.1) { b.atk = 0; b.stream = -1; }
   }
 
   // ---------- what the screens need ----------
