@@ -52,3 +52,5 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);margin
 @media (max-height:480px){.sel{bottom:12px}.lvl small{display:none}#hint{top:64px}#feed{top:60px}}
 #old{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:90;background:#ffb02e;color:#14100a;padding:14px 16px;border-radius:4px}#old b{font-size:20px}#old p{margin:4px 0 0}
 .foot .hold{margin-bottom:10px}.foot .force{width:100%}.who .no{color:var(--dim)}
+.sides{list-style:none;padding:0;margin:14px auto 0;display:grid;gap:6px;justify-items:center;font-size:18px}.sides li{padding:6px 14px;background:#0b1210e6;border-left:8px solid #35ff6e}.sides .ally{border-color:#35a7ff}.sides .foe{border-color:#ff3324}
+.count .sides b{font:800 18px Tektur;color:var(--ink);min-height:0;display:inline}

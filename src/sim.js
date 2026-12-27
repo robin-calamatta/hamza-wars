@@ -2,7 +2,7 @@
 import { TYPES, RACES, EVOLVE, LEVELS, HERO0 } from './races.js';
 import { makeMap, blocks, trainAt, phaseAt, rng, CELL, T } from './maps.js';
 
-export const BASE_HP = 9000, BASE_R = 3.2, GARRISON = 8, CORE_R = 5, CORE_WIN = 90;
+export const BASE_HP = 9000, BASE_R = 3.2, GARRISON = 8, CORE_R = 8, CORE_WIN = 90;
 const ROLE = { // starting numbers for a weight 1, level 1 unit
   M: { hp: 122, dps: 16.5, range: 1.3, speed: 6, every: 0.75 },
   R: { hp: 68, dps: 12, range: 7, speed: 4.8, every: 1.05 },
@@ -238,7 +238,7 @@ export class Sim {
     if (has && ds <= range) { u.a = Math.atan2(tx - u.x, ty - u.y); u.atk = 1; if (u.cd <= 0) { u.cd = s.every / (u.buff > 0 ? 1.2 : 1); this.strike(u, s, tx, ty, e || { base: b }); if (fused && (e ? e.hp > 0 : 1)) this.strike(u, fused, tx, ty, e || { base: b }, 0.55); if (u.hp <= 0) return; } if (flee) [vx, vy] = this.heading(u, gx, gy); }
     else if (has && !flee) { if (s.trait === 'leap' && u.leap <= 0 && ds < 7 && ds > 1.5) { u.leap = 5; const n = 6, q = Math.max(0, ds - 0.6); for (let i = 0; i < n; i++) this.step(u, (tx - u.x) / (ds + gap) * q / n, (ty - u.y) / (ds + gap) * q / n); u.cd = 0; } else [vx, vy] = this.heading(u, tx, ty); }
     else if (u.m) [vx, vy] = this.heading(u, gx, gy, u.m === 2 || this.b[u.o].stream === -2);
-    const v = s.speed * slow * (u.buff > 0 ? 1.4 : 1) * dt * (u.atk && flee ? 0.7 : 1); let px = vx * v, py = vy * v;
+    const jog = u.m && !has && dg > 16 ? 1.7 : 1, v = s.speed * jog * slow * (u.buff > 0 ? 1.4 : 1) * dt * (u.atk && flee ? 0.7 : 1); let px = vx * v, py = vy * v;
     this.around(u.x, u.y, 1.8, (q) => { if (q === u || STATS[q.k].fly !== s.fly) return; const dx = u.x - q.x, dy = u.y - q.y, d = Math.hypot(dx, dy) || 0.01, need = s.rad + STATS[q.k].rad; if (d < need) { const f = Math.min(0.16, (need - d) * 0.35) * STATS[q.k].w / (s.w + STATS[q.k].w); px += (dx / d + (u.i % 3 - 1) * 0.1) * f; py += (dy / d) * f; } });
     if (!s.fly) for (const q of this.b) if (q.alive) { const dx = u.x + px - q.x, dy = u.y + py - q.y, d = Math.hypot(dx, dy) || 0.01, r = BASE_R + s.rad * 0.6; if (d < r) { px += dx / d * (r - d) + (-dy / d) * 0.05; py += dy / d * (r - d) + (dx / d) * 0.05; } }
     if (px || py) { this.step(u, px, py); if (!u.atk && (vx || vy)) u.a = Math.atan2(vx, vy); }
@@ -279,7 +279,7 @@ export class Sim {
   // ---------- what the screens need ----------
   snapshot() { // 15 bytes a unit, ten times a second
     const L = [...this.units.values()], buf = new ArrayBuffer(7 + L.length * 15), v = new DataView(buf); v.setUint8(0, 1); v.setUint32(1, this.t * 1000); v.setUint16(5, L.length); let p = 7;
-    for (const u of L) { v.setUint16(p, u.i); v.setUint8(p + 2, u.k & 255); v.setUint8(p + 14, u.k >> 8); v.setUint8(p + 3, u.f < 0 ? 255 : u.f); v.setUint8(p + 4, u.o); v.setUint16(p + 5, u.x * 400); v.setUint16(p + 7, u.y * 400); v.setUint8(p + 9, ((u.a / 6.2832 * 256) | 0) & 255); v.setUint8(p + 10, Math.max(1, Math.min(255, u.hp / u.mh * 255)));
+    for (const u of L) { v.setUint16(p, u.i); v.setUint8(p + 2, u.k & 255); v.setUint8(p + 14, u.k >> 8); v.setUint8(p + 3, u.f < 0 ? 255 : u.f); v.setUint8(p + 4, u.o); v.setUint16(p + 5, u.x * 100); v.setUint16(p + 7, u.y * 100); v.setUint8(p + 9, ((u.a / 6.2832 * 256) | 0) & 255); v.setUint8(p + 10, Math.max(1, Math.min(255, u.hp / u.mh * 255)));
       v.setUint8(p + 11, (u.atk ? 1 : 0) | (u.stun > 0 ? 2 : 0) | (u.burn > 0 || u.inf > 0 ? 4 : 0) | (u.buff > 0 ? 8 : 0) | (u.arm > 0 ? 16 : 0) | (u.ill ? 32 : 0) | (u.slow > 0 ? 64 : 0) | (u.life ? 128 : 0)); v.setUint16(p + 12, u.tg > 0 ? u.tg : u.tg < 0 ? 64999 - u.tg : 0); p += 15; }
     return buf;
   }
@@ -289,5 +289,5 @@ export class Sim {
   drain() { const e = this.ev; this.ev = []; return e; }
 }
 export function readSnap(buf) { const v = new DataView(buf), n = v.getUint16(5), t = v.getUint32(1) / 1000, u = new Array(n); let p = 7;
-  for (let i = 0; i < n; i++, p += 15) { const tg = v.getUint16(p + 12), f = v.getUint8(p + 3); u[i] = { i: v.getUint16(p), k: v.getUint8(p + 2) | (v.getUint8(p + 14) << 8), f: f === 255 ? -1 : f, o: v.getUint8(p + 4), x: v.getUint16(p + 5) / 400, y: v.getUint16(p + 7) / 400, a: v.getUint8(p + 9) / 256 * 6.2832, hp: v.getUint8(p + 10) / 255, s: v.getUint8(p + 11), tg: tg >= 65000 ? -(tg - 64999) : tg }; }
+  for (let i = 0; i < n; i++, p += 15) { const tg = v.getUint16(p + 12), f = v.getUint8(p + 3); u[i] = { i: v.getUint16(p), k: v.getUint8(p + 2) | (v.getUint8(p + 14) << 8), f: f === 255 ? -1 : f, o: v.getUint8(p + 4), x: v.getUint16(p + 5) / 100, y: v.getUint16(p + 7) / 100, a: v.getUint8(p + 9) / 256 * 6.2832, hp: v.getUint8(p + 10) / 255, s: v.getUint8(p + 11), tg: tg >= 65000 ? -(tg - 64999) : tg }; }
   return { t, u }; }

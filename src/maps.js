@@ -40,14 +40,20 @@ export function trainAt(m, i, t) { // { x0, x1, dir } while a train is on row i,
 
 export const mapFor = (n) => MAPS.filter((m) => m.max >= n);
 
+// Layouts are drawn on a coarse grid, then every cell becomes four, so the maps are huge but the walls stay chunky.
 export function makeMap(id, n, seed = 1) {
+  const s = layout(id, n, seed), gw = s.gw * 2, gh = s.gh * 2, g = new Uint8Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const v = s.g[(y >> 1) * s.gw + (x >> 1)]; g[y * gw + x] = v === T.RAIL && y & 1 ? T.OPEN : v; }
+  return { ...s, gw, gh, g, w: s.w * 2, h: s.h * 2, bases: s.bases.map((b) => ({ x: b.x * 2, y: b.y * 2 })), rails: s.rails.map((y) => y * 2), pulse: s.pulse ? 18 : 0 };
+}
+function layout(id, n, seed) {
   const def = MAPS.find((m) => m.id === id) || MAPS[0], R = rng(seed * 7919 + 13), e = Math.max(n, def.min);
-  const gw = Math.round(42 + 3.3 * e) | 1, gh = Math.round(gw * 0.57) | 1, w = gw * CELL, h = gh * CELL;
+  const gw = Math.round(40 + 4.7 * e) | 1, gh = Math.round(gw * 0.57) | 1, w = gw * CELL, h = gh * CELL;
   const g = new Uint8Array(gw * gh), cx = gw >> 1, cy = gh >> 1;
   const m = { id, name: def.name, theme: def.theme, w, h, gw, gh, g, bases: [], rails: [], pulse: 0, meteors: 0 };
 
   // Bunkers sit evenly round the edge.
-  const pts = [], A = w / 2 - 9, B = h / 2 - 9, p = id === 'ring' ? 0.8 : 0.5; let len = 0;
+  const pts = [], A = w / 2 - 7, B = h / 2 - 7, p = id === 'ring' ? 0.8 : 0.5; let len = 0;
   for (let i = 0; i <= 720; i++) { const a = Math.PI + (i / 720) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
     const q = [w / 2 + A * Math.sign(c) * Math.abs(c) ** p, h / 2 + B * Math.sign(s) * Math.abs(s) ** p]; if (i) len += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); pts.push([...q, len]); }
   for (let i = 0; i < n; i++) { const at = ((i + (n > 2 && n % 2 === 0 ? 0.5 : 0)) / n) * len; const q = pts.find((z) => z[2] >= at) || pts[0]; m.bases.push({ x: q[0], y: q[1] }); }
@@ -105,7 +111,7 @@ export function makeMap(id, n, seed = 1) {
   const clear = (x, y, r) => { for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - y) < r && g[j * gw + i] !== T.RAIL) g[j * gw + i] = T.OPEN; };
   // The middle is one huge open arena, whatever the map.
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (Math.hypot((x - cx) / (gw * 0.18), (y - cy) / (gh * 0.25)) < 1 && g[y * gw + x] !== T.RAIL) g[y * gw + x] = T.OPEN;
-  for (const b of m.bases) clear(b.x, b.y, 11);
+  for (const b of m.bases) clear(b.x, b.y, 8);
   // Nobody may be walled in, whichever way the gates stand.
   for (const t of [0, PHASE]) for (const b of m.bases) if (!reach(m, b, t)) carve(m, b);
   return m;
