@@ -10,7 +10,7 @@
     "dev": "wrangler dev",
     "party": "node scripts/party.mjs",
     "deploy": "wrangler deploy",
-    "test": "node test/orders.mjs && node test/extras.mjs && node test/heroes.mjs && node test/teams.mjs && node test/sim.mjs"
+    "test": "node test/orders.mjs && node test/extras.mjs && node test/heroes.mjs && node test/teams.mjs && node test/chat.mjs && node test/sim.mjs"
   },
   "devDependencies": {
     "@fontsource/saira-semi-condensed": "^6.0.0",

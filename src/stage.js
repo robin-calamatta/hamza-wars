@@ -62,6 +62,7 @@ export class Stage {
   events(e) { // true if this was one of ours, or if it happened where this player can't see
     const v = this.v, [k, a, b, c, d, f] = e, C = (x) => new THREE.Color(x); if (this.fog?.on) { const F = this.fog, B = v.bases[a], pal = B && v.setup.players[a].team === v.setup.players[v.me].team; if (['boom', 'aim', 'met', 'arc', 'fling', 'slam', 'rock', 'tp', 'bless', 'zone', 'ripple', 'poof', 'smite', 'hack', 'pulse'].includes(k) && !F.sees(a, b)) return true; if (['shot', 'pow', 'evo', 'ready', 'card'].includes(k) && B && !pal && !F.sees(B.x, B.y)) return true; if (['hup', 'hpow', 'hlv'].includes(k) && !pal && !F.sees(k === 'hlv' ? c : b, k === 'hlv' ? d : c)) return true; }
     if (k === 'hlv') { const g = C('#ffd45a'); v.wave(c, d, 6, g, 0.8); v.beam(c, 0, d, c, 18, d, g, 0.8, 0.8); v.puff(c, 2, d, g, 36, 6, 0.8, 1, 4); return true; }
+    if (k === 'lone') { const q = v.bases[a]; if (q && !q.unk) { const t = C('#ffd45a'); v.wave(q.x, q.y, 16, t, 0.9); v.wave(q.x, q.y, 9, t, 0.6); v.puff(q.x, 4, q.y, t, 40, 8, 0.9, 0.9, 3); } return true; }
     if (k === 'help') { const q = v.bases[a]; if (q) { q.help = 6; } return true; }
     if (k === 'rebuilt') { const q = v.bases[a]; if (q) { const t = v.tint(a); v.beam(q.x, 0, q.y, q.x, 40, q.y, t, 2, 1.4); v.wave(q.x, q.y, 16, t, 1); v.puff(q.x, 2, q.y, t, 60, 9, 1.1, 1.2, 4); v.shake = Math.max(v.shake, 0.4); } return true; }
     if (k === 'boom') { v.discs = v.discs.filter((q) => !q.mine || Math.hypot(q.x - a, q.y - b) > 1); return false; }

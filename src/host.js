@@ -42,7 +42,7 @@ export class Host {
       p = { id, name, race: Number.isInteger(m.race) && RACES[m.race] ? m.race : pick(races.length ? races : [0]), col: free.includes(m.col) ? m.col : pick(free), team: 0, ready: false, look: cleanStyle(m.look), hv: hv(m.hv) }; if (places(this.set.fmt)) p.team = this.smallTeam(); this.players.push(p); this.fit(); if (this.players.length + this.set.bots > 20) this.set.bots = 20 - this.players.length; this.on.joined?.(p);
     } else { p.name = name; if (m.hv !== undefined) p.hv = hv(m.hv); if (m.look) p.look = cleanStyle(m.look); }
     p.conn = true; p.off = 0; const b = this.sim?.b.find((q) => q.pid === id); if (b) { b.bot = false; } 
-    this.changed(); if (this.phase === 'battle') this.send([id], { k: 'start', setup: this.setup, now: 1 }); if (this.phase === 'end') this.send([id], { k: 'end', results: this.results });
+    this.changed(); if (this.phase === 'battle') this.send([id], { k: 'start', setup: this.setup, now: 1 }); if (this.phase === 'end') this.send([id], { k: 'end', results: this.results }); if (m.fresh && this.talk?.length) this.send([id], { k: 'talk', l: this.talk }); // someone who just arrived sees what was said to everyone
   }
   fit() { // more people than places? Move to the next format with the same number of teams that has room
     const f = places(this.set.fmt); if (!f || f.all >= this.players.length) return; const up = FORMATS.map(([k]) => k).find((k) => { const q = places(k); return q && q.t === f.t && q.all >= this.players.length; }); if (up) this.set.fmt = up; else { this.set.fmt = 'ffa'; this.set.teams = 0; } }
@@ -51,7 +51,7 @@ export class Host {
   here(ids) { for (const p of this.players) { const on = ids.includes(p.id); if (p.conn && !on) { p.conn = false; p.off = Date.now(); } } this.send(null, { k: 'hello' }); this.changed(); }
   message(id, m) {
     if (!m || typeof m !== 'object') return; if (m.c === 'in') return this.send([id], { k: 'hello' }); if (m.c === 'gone') return this.gone(id); if (m.c === 'join') { if (m.v !== VERSION) this.on.other?.(); return this.join(id, m); }
-    const p = this.players.find((q) => q.id === id); if (!p) return; const boss = this.vip()?.id === id;
+    const p = this.players.find((q) => q.id === id); if (!p) return; if (m.c === 'chat') return this.chat(p, m); const boss = this.vip()?.id === id;
     if (this.phase === 'lobby') {
       if (m.c === 'pick') { if (m.hv !== undefined) p.hv = hv(m.hv); if (m.look) p.look = cleanStyle(m.look); if (Number.isInteger(m.race) && RACES[m.race]) p.race = m.race; if (Number.isInteger(m.col) && this.freeCol().includes(m.col)) p.col = m.col; if (Number.isInteger(m.team) && m.team >= 0 && m.team < this.set.teams && this.players.filter((q) => q !== p && q.team === m.team).length < (places(this.set.fmt)?.n ?? 0)) p.team = m.team; }
       else if (m.c === 'ready') { p.ready = !!m.v; if (p.ready) this.on.ready?.(p); } else if (m.c === 'set' && boss) this.change(m); else if (m.c === 'start' && boss) { const w = this.waiting(); if (w.length && !m.force) return this.send([id], { k: 'wait', names: w.map((q) => q.name) }); return this.count(); } else if (m.c === 'kick' && boss && m.id !== id) { this.players = this.players.filter((q) => q.id !== m.id); this.send([m.id], { k: 'kicked' }); } else if (m.c === 'leave') { this.players = this.players.filter((q) => q !== p); }
@@ -60,6 +60,14 @@ export class Host {
     if (this.phase === 'end') { if (m.c === 'again' && boss) { this.toLobby(); if (m.now) { this.players.forEach((q) => { q.ready = q.conn; }); this.count(); } } return; }
     if (this.phase !== 'battle') return; if (m.c === 'stop' && boss) return this.toLobby();
     this.command(this.sim.b.findIndex((b) => b.pid === id), m, id);
+  }
+  // ---------- chat ----------
+  teamOf(p) { const b = this.phase !== 'lobby' && this.sim?.b.find((q) => q.pid === p.id); if (b) return this.setup.teams || this.sim.b.some((q) => q !== b && q.team === b.team) ? b.team : null; const f = this.set.fmt; return this.daily ? null : f === 'coop' ? 0 : places(f) ? p.team : null; }
+  chat(p, m) { // team messages only ever go to that team's phones, never to the TV
+    const t = String(m.t ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120), now = Date.now(); if (!t) return;
+    p.said = (p.said || []).filter((q) => now - q < 8000); if (p.said.length >= 5) return this.send([p.id], { k: 'no', why: 'Slow down a little, then try again' }); p.said.push(now);
+    const team = this.teamOf(p), only = m.team === 1 && team !== null, msg = { k: 'chat', id: p.id, name: p.name, col: p.col, t, team: only ? 1 : 0 };
+    if (only) return this.send(this.players.filter((q) => q.conn && this.teamOf(q) === team).map((q) => q.id), msg); this.talk = [...(this.talk || []), msg].slice(-20); this.send(null, msg); this.on.chat?.(msg);
   }
   command(o, m, id) {
     if (o < 0) return; const s = this.sim, ok = Number.isFinite, ids = Array.isArray(m.u) ? m.u.slice(0, 120) : null, live = s.b[o].alive;

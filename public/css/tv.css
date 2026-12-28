@@ -17,3 +17,4 @@ html,body{height:100%;overflow:hidden}body{font-size:clamp(14px,1.45vw,30px)}#ap
 .intro ol{max-width:96vw}.intro li{width:auto;flex:1 1 0;max-width:15em}
 .sos,.help{display:none}
 .fus:not([hidden])~.bossbar{top:7.6em}
+.talk{position:absolute;right:1.4em;bottom:7.5em;list-style:none;padding:0;display:grid;gap:.3em;justify-items:end;max-width:32em;pointer-events:none;z-index:5}.talk li{background:#0b1210e6;border-left:.35em solid var(--c);padding:.25em .8em;font-size:1.15em;overflow-wrap:anywhere;animation:pop .25s}#feed .said{font-weight:700;font-size:1.15em;max-width:26em;overflow-wrap:anywhere}

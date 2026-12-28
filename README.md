@@ -14,6 +14,7 @@ A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft 
 - Two game modes. **Classic** gets straight into battle. **Expedition** has huge maps, fog of war, and creep camps to hunt for experience
 - Heroes earn their own levels, ten of them, by being where the fighting is
 - In teams, a Help button calls everyone, computer team mates included. When a bunker falls, its troops join the team, the hero fights on, and holding the ruins for 20 seconds brings it back once
+- Chat in the lobby, in battle and on the results screen, to everyone or to your team only
 - 18 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
 - Pick one of three upgrade cards at every level (25 cards, a different army every match)
