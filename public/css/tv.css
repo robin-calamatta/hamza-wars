@@ -15,3 +15,5 @@ html,body{height:100%;overflow:hidden}body{font-size:clamp(14px,1.45vw,30px)}#ap
 .lobby footer .hold{grid-auto-flow:column;gap:1em;align-items:center}.players .no{opacity:.75;font-weight:500}.ask{width:min(34em,90vw);font-size:1.2em}
 .bossbar{top:5.6em;width:26em;font-size:1.05em}
 .intro ol{max-width:96vw}.intro li{width:auto;flex:1 1 0;max-width:15em}
+.sos,.help{display:none}
+.fus:not([hidden])~.bossbar{top:7.6em}

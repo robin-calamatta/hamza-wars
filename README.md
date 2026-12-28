@@ -11,6 +11,9 @@ A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft 
 - **Host on a TV**: the TV is the battlefield and every phone is a commander
 
 - 25 races, each with its own bunker, power, ten levels of unit and three heroes to choose from (250 units, 75 heroes, 75 different abilities)
+- Two game modes. **Classic** gets straight into battle. **Expedition** has huge maps, fog of war, and creep camps to hunt for experience
+- Heroes earn their own levels, ten of them, by being where the fighting is
+- In teams, a Help button calls everyone, computer team mates included. When a bunker falls, its troops join the team, the hero fights on, and holding the ruins for 20 seconds brings it back once
 - 18 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
 - Pick one of three upgrade cards at every level (25 cards, a different army every match)

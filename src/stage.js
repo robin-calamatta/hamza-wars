@@ -2,14 +2,32 @@
 import * as THREE from 'three';
 import { T, CELL, FLOOD, mate, flipAt, FLIP, rollAt, darkAt, SPIN, RING, SIGHT } from './maps.js';
 import { Builder, bossGeometry } from './models.js';
-import { RACES } from './races.js';
+import { RACES, TYPES } from './races.js';
 const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 export const GATE_COL = ['#ff8a2b', '#35d6ff'], gateCol = (i, t) => (i === 0 || mate(i, t) === 0 ? 0 : 1);
 const basic = (color, opacity = 1, o = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || !!o.add, opacity, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...(o.add ? { blending: THREE.AdditiveBlending } : {}) });
 const flat = (geo, mat, x, y, h) => { const o = new THREE.Mesh(geo, mat); o.rotation.x = -Math.PI / 2; o.position.set(x, h, y); return o; };
 
+// Expedition mode: what this player and their team can see right now, and what they have seen before.
+const FC = 4; // metres to a cell
+export class Fog {
+  constructor(view) {
+    const m = view.map, w = (this.w = Math.ceil(m.w / FC)), h = (this.h = Math.ceil(m.h / FC)); this.v = view; this.seen = new Uint8Array(w * h); this.now = new Uint8Array(w * h); this.px = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) this.px.set([3, 6, 9, 235], i * 4); this.at = -9; this.on = true;
+    const t = (this.tex = new THREE.DataTexture(this.px, w, h, THREE.RGBAFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const g = new THREE.BufferGeometry(), W = w * FC, H = h * FC; g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, H, W, 0, H, 0, 0, 0, W, 0, H, W, 0, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0], 2));
+    this.o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); this.o.renderOrder = 6; this.o.frustumCulled = false; view.world.add(this.o); this.cv = document.createElement('canvas'); this.cv.width = w; this.cv.height = h; this.img = this.cv.getContext('2d').createImageData(w, h); this.paint();
+  }
+  light(x, y, r) { const { w, h, now, seen } = this, c = x / FC, d = y / FC, q = r / FC; for (let j = Math.max(0, Math.floor(d - q)); j <= Math.min(h - 1, d + q); j++) for (let i = Math.max(0, Math.floor(c - q)); i <= Math.min(w - 1, c + q); i++) if ((i + 0.5 - c) ** 2 + (j + 0.5 - d) ** 2 < q * q) now[j * w + i] = seen[j * w + i] = 1; }
+  i(x, y) { return Math.max(0, Math.min(this.h - 1, (y / FC) | 0)) * this.w + Math.max(0, Math.min(this.w - 1, (x / FC) | 0)); }
+  sees(x, y) { return !this.on || !!this.now[this.i(x, y)]; } knows(x, y) { return !this.on || !!this.seen[this.i(x, y)]; }
+  snap(s) { // marks the units that are hidden
+    const v = this.v, P = v.setup.players, me = v.me, inf = v.inf?.b; if (inf && !inf[me][5] && !(inf[me][25] >= 0) && !P.some((p, i) => i !== me && p.team === P[me].team && inf[i][5])) this.on = false; if (!this.on) return; const pal = (o) => o >= 0 && P[o].team === P[me].team;
+    if (Math.abs(s.t - this.at) > 0.28) { this.at = s.t; this.now.fill(0); const done = new Set(); for (const u of s.u) if (pal(u.o)) { const k = this.i(u.x, u.y); if (!done.has(k)) { done.add(k); this.light(u.x, u.y, 22); } } v.bases.forEach((b, i) => { if (pal(i)) this.light(b.x, b.y, inf && !inf[i][5] ? 14 : 34); }); } for (const u of s.u) if (!pal(u.o) && !this.now[this.i(u.x, u.y)]) u.hid = 1;
+  }
+  step(dt) { const v = this.v, me = v.setup.players[v.me]; this.o.visible = this.on; v.bases.forEach((b, i) => { b.unk = v.setup.players[i].team !== me.team && !this.knows(b.x, b.y); }); this.k = (this.k || 0) + dt; if (this.k < 0.05) return; const f = Math.min(1, this.k * 5); this.k = 0; let ch = 0; for (let i = 0, n = this.now.length; i < n; i++) { const to = this.now[i] ? 0 : this.seen[i] ? 125 : 235, a = i * 4 + 3, q = this.px[a]; if (q !== to) { const d = (to - q) * f; this.px[a] = Math.abs(d) < 1 ? to : q + d; ch = 1; } } if (ch) { this.tex.needsUpdate = true; this.paint(); } }
+  paint() { this.img.data.set(this.px); this.cv.getContext('2d').putImageData(this.img, 0, 0); }
+}
 export class Stage {
-  constructor(view, instanced) { const m = view.map, th = view.theme, w = view.world; this.v = view; view.giants = new Set(); this.make = instanced; this.boss = null; this.dk = 0; this.water = []; this.gates = []; this.bumps = []; this.flips = [];
+  constructor(view, instanced) { const m = view.map, th = view.theme, w = view.world; this.v = view; view.giants = new Set(); this.make = instanced; this.boss = null; this.dk = 0; this.water = []; this.gates = []; this.bumps = []; this.flips = []; this.fog = view.setup.wild && !view.tv && view.me >= 0 && view.setup.players[view.me] ? new Fog(view) : null;
     if (m.flood) FLOOD.forEach((_, k) => { const p = []; for (let i = 0; i < m.g.length; i++) if (m.g[i] === T.LOW1 + k) { const x = i % m.gw * CELL, y = ((i / m.gw) | 0) * CELL; p.push(x, 0, y, x, 0, y + CELL, x + CELL, 0, y + CELL, x, 0, y, x + CELL, 0, y + CELL, x + CELL, 0, y); } if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#0b4a60', emissive: '#06506e', emissiveIntensity: 0.4, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0, depthWrite: false })); o.position.y = 0.1 + k * 0.01; o.renderOrder = 1; w.add(o); this.water.push({ o, k }); });
     if (m.spin) { const g = (this.ring = new THREE.Group()), wrap = new THREE.Group(), N = 24, C = ['#ff4b8a', '#ffd45a', '#35d6ff']; for (let i = 0; i < N; i++) { const o = flat(new THREE.RingGeometry(RING / 2, 0.5, 6, 1, i / N * 6.2832, 6.2832 / N), basic(C[i % 3], i % 2 ? 0.2 : 0.07), 0, 0, 0); g.add(o); const a = (i + 0.5) / N * 6.2832, l = flat(new THREE.CircleGeometry(0.0035, 10), basic(C[(i + 1) % 3], 0.95), Math.cos(a) * (RING / 2 + 0.006), Math.sin(a) * (RING / 2 + 0.006), 0.004); g.add(l); } wrap.add(g); wrap.scale.set(m.w, 1, m.h); wrap.position.set(m.w / 2, 0.03, m.h / 2); w.add(wrap); }
     m.gates.forEach(([x, y], i) => { const col = new THREE.Color(), t = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.34, 8, 36), basic('#fff')), s = new THREE.Mesh(new THREE.CircleGeometry(3.1, 36), basic('#fff', 0.42, { add: 1 })), f = flat(new THREE.RingGeometry(3.1, 3.9, 40), basic('#fff', 0.8), x, y, 0.06), sp = []; const z = view.tv ? 1.7 : 1.1; for (const q of [t]) q.scale.setScalar(z); f.scale.setScalar(z); t.position.set(x, 3.3 * z, y); s.position.copy(t.position); w.add(t, s, f); for (let k = 0; k < 3; k++) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.8 + k * 0.75, 0.07, 5, 20, 4.4), basic('#fff', 0.9, { add: 1 })); o.position.copy(t.position); o.scale.setScalar(z); w.add(o); sp.push(o); } this.gates.push({ i, x, y, l: [t, s, f, ...sp], sp, col }); });
@@ -18,9 +36,9 @@ export class Stage {
     if (m.roll) { const b = new Builder(['#2f4a40', '#c9b98a', '#ffcf4a'], 1), y = m.h / 2, s = m.h / 90; b.push(-15 * s, -7 * s, y, 0, s); b.sph(17, 0, 0, 0, '1', { sy: 0.6 }).sph(10, -15, -2, 0, '1', { sy: 0.55 }); for (const p of [-1, 1]) { b.sph(3, -10, 6, p * 8.5, '1').sph(2, -10.8, 7.4, p * 9, 'g', { e: 0.9 }).box(0.5, 2.6, 0.7, -11.4, 8.4, p * 9.2, 'd').cone(2, 9, -1, 10, p * 9, '2', { rz: 0.5, rx: p * 0.4 }); for (let i = 0; i < 5; i++) b.cone(0.7, 2.4, -23 + i * 1.8, -1, p * (3 + i * 1.3), '2', { rx: Math.PI }); } b.pop(); let x = m.w + 8 * s, r = 10 * s; for (let i = 0; i < 9; i++) { b.sph(r, x, -5 * s, y + Math.sin(i * 0.7) * 6 * s, '1', { sy: 0.6 }).cone(r * 0.25, r * 0.9, x, -5 * s + r * 0.8, y + Math.sin(i * 0.7) * 6 * s, '2'); x += r * 1.25; r *= 0.83; } view.one(b); }
   }
   shown(m, s) { // Blackout: marks the units you can't see. The TV only shows whoever is fighting, a hero, or near a bunker
-    if (!m.dark || darkAt(s.t) < 0.6) return; const v = this.v, inf = v.inf, me = v.tv ? -1 : v.me ?? -1, P = v.setup.players, up = inf?.b.map((b) => b[5]) || []; if (me >= 0 && !up[me]) return;
+    if (this.fog) return this.fog.snap(s); if (!(this.v.setup.wild && this.v.tv) && (!m.dark || darkAt(s.t) < 0.6)) return; const v = this.v, inf = v.inf, me = v.tv ? -1 : v.me ?? -1, P = v.setup.players, up = inf?.b.map((b) => b[5]) || []; if (me >= 0 && !up[me]) return;
     const cell = (x, y) => ((y / SIGHT) | 0) * 512 + ((x / SIGHT) | 0), G = new Map(), pal = (o) => me >= 0 && P[o].team === P[me].team; if (me >= 0) for (const u of s.u) if (pal(u.o)) { const k = cell(u.x, u.y), l = G.get(k); if (l) l.push(u); else G.set(k, [u]); }
-    for (const u of s.u) { if (me < 0 ? u.s & 1 || u.k >= 250 : pal(u.o)) continue; let ok = false; v.bases.forEach((b, i) => { if (!ok && up[i] && (me < 0 || pal(i)) && Math.hypot(b.x - u.x, b.y - u.y) < 24) ok = true; }); for (let j = -1; j < 2 && !ok; j++) for (let i = -1; i < 2 && !ok; i++) { const l = G.get(cell(u.x, u.y) + j * 512 + i); if (l) for (const q of l) if (Math.hypot(q.x - u.x, q.y - u.y) < SIGHT) { ok = true; break; } } if (!ok) u.hid = 1; }
+    for (const u of s.u) { if (me < 0 ? u.s & 1 || TYPES[u.k].hero || u.o < 0 : pal(u.o)) continue; let ok = false; v.bases.forEach((b, i) => { if (!ok && up[i] && (me < 0 || pal(i)) && Math.hypot(b.x - u.x, b.y - u.y) < 24) ok = true; }); for (let j = -1; j < 2 && !ok; j++) for (let i = -1; i < 2 && !ok; i++) { const l = G.get(cell(u.x, u.y) + j * 512 + i); if (l) for (const q of l) if (Math.hypot(q.x - u.x, q.y - u.y) < SIGHT) { ok = true; break; } } if (!ok) u.hid = 1; }
   }
   step(dt) {
     const v = this.v, m = v.map, t = v.clock, tm = v.time;
@@ -31,7 +49,7 @@ export class Stage {
     for (const b of this.bumps) { b.k = Math.max(0, b.k - dt * 4); b.g.scale.set(1 + b.k * 0.22, 1 + b.k * 0.1, 1 + b.k * 0.22); }
     for (const f of this.flips) { const k = flipAt(f.i, t), go = k < 0.8 ? 1 : 0; f.a += ((go ? 1 : 0) - f.a) * Math.min(1, dt * (go ? 26 : 5)); f.g.rotation.y = f.sx * f.sy * (0.75 - f.a * 1.5); }
     if (m.roll) { const r = rollAt(t); v.roll = r ? (r.f ? r.dir * r.f * 0.13 : Math.sin(tm * 26) * 0.005 * r.warn) : (v.roll || 0) * 0.8; if (r && r.warn) v.shake = Math.max(v.shake, 0.25 * r.warn); }
-    this.bossStep(dt);
+    if (this.fog) this.fog.step(dt); this.bossStep(dt);
   }
   bossStep(dt) {
     const v = this.v, i = v.inf?.boss; if (!i) return; const [st, x, y, hp, by, , kind] = i; let q = this.boss;
@@ -41,8 +59,11 @@ export class Stage {
     const s = (v.tv ? Math.max(1.1, Math.min(3.2, m2(v.map.w))) : 1.15), g = q.o.geometry.attributes, jump = Math.sin(Math.min(1, q.hit) * Math.PI) * 1.6; q.o.setMatrixAt(0, M4.compose(V.set(q.x, (q.up - 1) * 9 * s + jump, q.y), Q.setFromEuler(E.set(0, q.a + Math.sin(v.time * 0.8) * 0.12, 0)), S.setScalar(s))); q.o.instanceMatrix.needsUpdate = true; g.iA.setXYZW(0, q.ph, q.mv, q.hit > 0 ? 1 - q.hit : 0, q.fl); g.iA.needsUpdate = true;
     const c = by >= 0 ? v.tint(by) : null; if (c) q.r.material.color.copy(c); else q.r.material.color.set('#ff3324'); q.r.position.set(q.x, 0.08, q.y); q.r.scale.setScalar(s * (1 + Math.sin(v.time * 4) * 0.04)); if (st === 'wake' && Math.random() < dt * 30) v.puff(q.x + (Math.random() - 0.5) * 8, 0.3, q.y + (Math.random() - 0.5) * 8, new THREE.Color('#8a6a50'), 2, 3, 2, 1, 4);
   }
-  events(e) { // true if this was one of ours
-    const v = this.v, [k, a, b, c, d, f] = e, C = (x) => new THREE.Color(x);
+  events(e) { // true if this was one of ours, or if it happened where this player can't see
+    const v = this.v, [k, a, b, c, d, f] = e, C = (x) => new THREE.Color(x); if (this.fog?.on) { const F = this.fog, B = v.bases[a], pal = B && v.setup.players[a].team === v.setup.players[v.me].team; if (['boom', 'aim', 'met', 'arc', 'fling', 'slam', 'rock', 'tp', 'bless', 'zone', 'ripple', 'poof', 'smite', 'hack', 'pulse'].includes(k) && !F.sees(a, b)) return true; if (['shot', 'pow', 'evo', 'ready', 'card'].includes(k) && B && !pal && !F.sees(B.x, B.y)) return true; if (['hup', 'hpow', 'hlv'].includes(k) && !pal && !F.sees(k === 'hlv' ? c : b, k === 'hlv' ? d : c)) return true; }
+    if (k === 'hlv') { const g = C('#ffd45a'); v.wave(c, d, 6, g, 0.8); v.beam(c, 0, d, c, 18, d, g, 0.8, 0.8); v.puff(c, 2, d, g, 36, 6, 0.8, 1, 4); return true; }
+    if (k === 'help') { const q = v.bases[a]; if (q) { q.help = 6; } return true; }
+    if (k === 'rebuilt') { const q = v.bases[a]; if (q) { const t = v.tint(a); v.beam(q.x, 0, q.y, q.x, 40, q.y, t, 2, 1.4); v.wave(q.x, q.y, 16, t, 1); v.puff(q.x, 2, q.y, t, 60, 9, 1.1, 1.2, 4); v.shake = Math.max(v.shake, 0.4); } return true; }
     if (k === 'boom') { v.discs = v.discs.filter((q) => !q.mine || Math.hypot(q.x - a, q.y - b) > 1); return false; }
     if (k === 'slam') { v.wave(a, b, c * 1.2, C('#ffb060'), 0.5); v.puff(a, 0.4, b, C('#8a7360'), 26, 9, 1.4, 0.8, 2); v.shake = Math.max(v.shake, 0.35); v.noise('boom', 1, a, b); if (this.boss) this.boss.hit = 1; }
     else if (k === 'rock') v.bolts.push({ x: a, h: 7, y: b, tx: c, th: 0, ty: d, col: C('#ffb060'), w: 1.3, l: 1.3, sp: Math.hypot(c - a, d - b) / f, arc: 12, hit: 2 });

@@ -427,9 +427,17 @@ export const HEROES2 = {
     ['Goliath Husk', 'M', 'tough', 'bug', { s: 1.55, x: ['shell', 'antlers', 'spikes'] }, ['burrow', 'Burrow', 'Digs under the field with nearby troops and comes up beside the closest enemy bunker.']]],
 };
 export const heroOf = (race, v = 0) => (v ? HEROES2[RACES[race].id][v - 1] : HEROES[RACES[race].id]);
+// The wild things of Expedition mode. race is only whose colours and sounds they borrow. lv is the camp they live in.
+export const CREEPS = [
+  ['Scrap Rat', 'M', 0.8, 'swift', 'beast', { x: ['spikes', 'tailspike'], thin: 1 }, 'rust', 0], ['Gutter Moth', 'F', 0.8, 'dodge', 'wasp', { bio: 1 }, 'chitin', 0],
+  ['Pipe Crab', 'M', 1.6, 'tough', 'crab', {}, 'rust', 1], ['Spit Beetle', 'R', 1.4, 'burn', 'bug', { x: ['spout'] }, 'chitin', 1],
+  ['Alley Ogre', 'M', 4.5, 'knock', 'golem', { x: ['caps'] }, 'chitin', 2], ['Old Fang', 'R', 3.5, 'splash', 'hydra', {}, 'rust', 2],
+];
 export const heroType = (race, v = 0) => HERO0 + RACES.length * (v || 0) + race;
 
 // Types 0 to 249 are the units, ten to a race. 250 and up are the heroes: the first of every race, then the seconds, then the thirds. key is what their sounds are filed under.
 export const HERO0 = RACES.length * LEVELS;
 export const TYPES = [...RACES.flatMap((r, ri) => r.units.map((u, ti) => ({ race: ri, tier: ti, key: ti, name: u[0], role: u[1], w: u[2], trait: u[3], body: u[4], o: u[5] }))),
-  ...[0, 1, 2].flatMap((v) => RACES.map((r, ri) => { const h = heroOf(ri, v); return { race: ri, tier: 0, key: 'hij'[v], hv: v, hero: 1, name: h[0], role: h[1], w: 2.5, trait: h[2], body: h[3], o: h[4], ability: h[5] }; }))];
+  ...[0, 1, 2].flatMap((v) => RACES.map((r, ri) => { const h = heroOf(ri, v); return { race: ri, tier: 0, key: 'hij'[v], hv: v, hero: 1, name: h[0], role: h[1], w: 2.5, trait: h[2], body: h[3], o: h[4], ability: h[5] }; })),
+  ...CREEPS.map((c, i) => ({ race: RACES.findIndex((r) => r.id === c[6]), tier: 0, key: [0, 3, 2, 1, 9, 8][i], creep: 1, lv: c[7], name: c[0], role: c[1], w: c[2], trait: c[3], body: c[4], o: c[5] }))];
+export const CREEP0 = HERO0 + RACES.length * 3;

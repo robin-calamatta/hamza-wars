@@ -61,16 +61,16 @@ export function trainAt(m, i, t) { // { x0, x1, dir } while a train is on row i,
 export const mapFor = (n) => MAPS.filter((m) => m.max >= n);
 
 // Layouts are drawn on a coarse grid, then every cell becomes four, so the maps are huge but the walls stay chunky.
-export function makeMap(id, n, seed = 1) {
-  const s = layout(id, n, seed), gw = s.gw * 2, gh = s.gh * 2, g = new Uint8Array(gw * gh);
+export function makeMap(id, n, seed = 1, wild = 0) { // wild: Expedition mode, a far bigger map with creep camps
+  const s = layout(id, n, seed, wild), gw = s.gw * 2, gh = s.gh * 2, g = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const v = s.g[(y >> 1) * s.gw + (x >> 1)]; g[y * gw + x] = v === T.RAIL && y & 1 ? T.OPEN : v; }
-  return { ...s, gw, gh, g, w: s.w * 2, h: s.h * 2, bases: s.bases.map((b) => ({ x: b.x * 2, y: b.y * 2 })), rails: s.rails.map((y) => y * 2), pulse: s.pulse ? 18 : 0, gates: s.gates.map(([x, y]) => [x * 2, y * 2]), bumps: s.bumps.map(([x, y]) => [x * 2, y * 2]), flips: s.flips.map(([x, y, ...r]) => [x * 2, y * 2, ...r]) };
+  return { ...s, gw, gh, g, w: s.w * 2, h: s.h * 2, bases: s.bases.map((b) => ({ x: b.x * 2, y: b.y * 2 })), rails: s.rails.map((y) => y * 2), pulse: s.pulse ? 18 : 0, camps: s.camps.map(([x, y, lv]) => [x * 2, y * 2, lv]), gates: s.gates.map(([x, y]) => [x * 2, y * 2]), bumps: s.bumps.map(([x, y]) => [x * 2, y * 2]), flips: s.flips.map(([x, y, ...r]) => [x * 2, y * 2, ...r]) };
 }
-function layout(id, n, seed) {
+function layout(id, n, seed, wild) {
   const def = MAPS.find((m) => m.id === id) || MAPS[0], R = rng(seed * 7919 + 13), e = Math.max(n, def.min);
-  const gw = Math.round(40 + 4.7 * e) | 1, gh = Math.round(gw * 0.57) | 1, w = gw * CELL, h = gh * CELL;
+  const gw = Math.round(wild ? 92 + 5.2 * e : 40 + 4.7 * e) | 1, gh = Math.round(gw * 0.57) | 1, w = gw * CELL, h = gh * CELL;
   const g = new Uint8Array(gw * gh), cx = gw >> 1, cy = gh >> 1;
-  const m = { id, name: def.name, theme: def.theme, w, h, gw, gh, g, bases: [], rails: [], pulse: 0, meteors: 0, gates: [], bumps: [], flips: [], roll: id === 'kaiju', flood: id === 'sink', dark: id === 'black', spin: id === 'spin' };
+  const m = { id, name: def.name, theme: def.theme, w, h, gw, gh, g, bases: [], rails: [], pulse: 0, meteors: 0, camps: [], gates: [], bumps: [], flips: [], roll: id === 'kaiju', flood: id === 'sink', dark: id === 'black', spin: id === 'spin' };
 
   // Bunkers sit evenly round the edge.
   const pts = [], A = w / 2 - 7, B = h / 2 - 7, p = id === 'ring' ? 0.8 : id === 'spin' ? 1 : 0.5; let len = 0;
@@ -147,10 +147,15 @@ function layout(id, n, seed) {
     for (let x = Math.round(gw * 0.42); x < cx; x += 3) set(x, 2, T.WALL);
   }
 
+  if (wild && id !== 'sink') for (let i = 0; i < gw / 5; i++) { // more ruins to hide behind, since there is so much more room
+    const x = at(6, cx - 5), y = at(4, cy - 3), k = R(); if (g[y * gw + x] !== T.OPEN || (id === 'spin' && Math.hypot((x - cx) / cx, (y - cy) / cy) > 0.62)) continue; if (k < 0.4) box(x, y, at(2, 4), 1, T.WALL); else if (k < 0.8) box(x, y, 1, at(2, 4), T.WALL); else blob(x, y, 1, T.WALL); }
   const clear = (x, y, r) => { for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - y) < r && g[j * gw + i] !== T.RAIL) g[j * gw + i] = T.OPEN; };
   // The middle is one huge open arena, whatever the map.
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (Math.hypot((x - cx) / (gw * 0.18), (y - cy) / (gh * 0.25)) < 1 && g[y * gw + x] !== T.RAIL) g[y * gw + x] = T.OPEN;
   for (const b of m.bases) clear(b.x, b.y, 8);
+  if (wild) { // creep camps: small ones near home, the big ones far from everybody
+    const want = Math.round(gw / 13); for (let i = 0, k = 0; i < 400 && k < want; i++) { const x = (at(3, cx) + 0.5) * CELL, y = (at(3, cy) + 0.5) * CELL, spots = [[x, y], [w - x, y], [x, h - y], [w - x, h - y]].filter(([a, b], j, l) => l.findIndex((q) => Math.hypot(q[0] - a, q[1] - b) < 9) === j && !m.camps.some((c) => Math.hypot(c[0] - a, c[1] - b) < 17) && !m.bases.some((q) => Math.hypot(q.x - a, q.y - b) < 21) && Math.hypot(a - w / 2, b - h / 2) > 18 && !m.gates.some((q) => Math.hypot(q[0] - a, q[1] - b) < 10) && !m.rails.some((q) => Math.abs(q * CELL - b) < 7) && !(m.spin && Math.hypot((a - w / 2) / (w / 2), (b - h / 2) / (h / 2)) > 0.6)); if (!spots.length) continue; k++;
+      for (const [a, b] of spots) { const d = Math.min(...m.bases.map((q) => Math.hypot(q.x - a, q.y - b))); m.camps.push([a, b, d < 38 ? 0 : d < 62 ? 1 : 2]); clear(a, b, 4.5); } } }
   for (const [x, y] of m.gates) clear(x, y, 7); for (const [x, y] of m.flips) clear(x, y, 7);
   for (const [x, y] of m.bumps) if (!m.bases.some((b) => Math.hypot(b.x - x, b.y - y) < 12)) g[(y / CELL | 0) * gw + (x / CELL | 0)] = T.WALL; m.bumps = m.bumps.filter(([x, y]) => g[(y / CELL | 0) * gw + (x / CELL | 0)] === T.WALL);
   // Nobody may be walled in, whichever way the gates stand.
