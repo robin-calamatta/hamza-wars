@@ -13,3 +13,5 @@ html,body{height:100%;overflow:hidden}body{font-size:clamp(14px,1.45vw,30px)}#ap
 .intro{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:#0b121099;gap:.4em}.intro h1{font-size:6em}.intro>p{font-size:1.6em}.intro ol{display:flex;gap:1em;list-style:none;padding:0;margin-top:1em}.intro li{background:#0b1210e6;border-top:.25em solid var(--amber);padding:.7em 1em;width:14em;font-size:1.15em}.intro b{font:800 7em/1.1 Tektur;color:var(--amber);min-height:1.1em}
 .end #view{filter:brightness(.35)}.result{position:absolute;inset:0;padding:3.5vh 10vw;overflow:hidden}.end footer{position:absolute;right:2em;bottom:1.6em}.podium table{font-size:min(1.15em,2.6vh)}.podium td{padding:.22em 1em .22em 0}
 .lobby footer .hold{grid-auto-flow:column;gap:1em;align-items:center}.players .no{opacity:.75;font-weight:500}.ask{width:min(34em,90vw);font-size:1.2em}
+.bossbar{top:5.6em;width:26em;font-size:1.05em}
+.intro ol{max-width:96vw}.intro li{width:auto;flex:1 1 0;max-width:15em}

@@ -4,12 +4,21 @@
 
 ![A battle in Neon Alley](public/img/battle.jpg)
 
-A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft bunker maps. The TV is the battlefield and every
-phone is a commander. No TV? **Play now** on the front page fills a map with computer players.
+A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft bunker maps. Play it three ways:
+
+- **Play solo** against the computer
+- **Play with friends**, each on their own phone. One phone starts the game and sends a link. No TV needed
+- **Host on a TV**: the TV is the battlefield and every phone is a commander
 
 - 25 races, each with its own bunker, power, hero and ten levels of unit (250 units, 25 heroes)
-- 12 maps that grow with the number of bunkers, with a big open arena in the middle of each
+- 18 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
+- Pick one of three upgrade cards at every level (25 cards, a different army every match)
+- A boss wakes up in the middle and fights for whoever lands the last hit
+- Lose your bunker and you haunt the match: meteors, blessings, and a bet on who wins
+- Payback for whoever knocked you out last time, a crown for the last winner, and an award for everyone
+- Mastery for each race, which unlocks skins, hero glows and death effects
+- A daily battle, the same for everyone, with a leaderboard
 - Fusion rounds, bounties, a core worth holding, trains, folding bridges, acid and meteors
 - Last bunker standing or King of the Core, free for all, in teams from 1v1 to 10v10, or everyone against the computer
 
@@ -63,14 +72,15 @@ starts or comes back online. It never interrupts a battle.
 | `src/sim.js` | The battle: movement, combat, powers, computer players |
 | `src/maps.js` | The map generator |
 | `src/models.js` | Every unit and bunker model, built from simple shapes |
-| `src/view.js` | The 3D renderer, animation and effects |
-| `src/host.js` | Lobby and match flow, for the TV and for solo play |
+| `src/view.js`, `src/stage.js` | The 3D renderer, animation and effects. `stage.js` has the boss and what only some maps need |
+| `src/extras.js` | Upgrade cards, awards, bosses, mastery ranks and looks, and the daily battle |
+| `src/host.js` | Lobby and match flow, for the TV and for a phone that hosts |
 | `src/tv.js`, `src/play.js`, `src/home.js` | The three screens |
 | `src/update.js`, `scripts/build.mjs` | Version stamp and self-updating |
 | `src/audio.js` | Music, and playing the recorded sounds |
 | `public/snd` | One sound pack per race: voices, weapons, deaths and power |
 | `tools/cast.py`, `tools/make_sounds.py` | Who voices each unit, what they say, and how every sound is made |
-| `worker/index.js` | Passes messages between the TV and the phones |
+| `worker/index.js` | Passes messages between the players, and keeps the daily leaderboard |
 | `test/sim.mjs` | `npm test` plays full matches between computer players |
 
 The TV runs the whole battle and the server only passes messages, so it fits easily in the free plan. TV browsers can be slow: the

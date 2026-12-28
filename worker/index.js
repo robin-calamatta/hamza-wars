@@ -14,11 +14,23 @@ export default {
       for (let i = 0; i < 8; i++) { const code = newCode(), key = crypto.randomUUID(); if (await env.ROOM.get(env.ROOM.idFromName(code)).open(code, key)) return json({ code, key }); }
       return json({ error: 'busy' }, 503);
     }
+    if (path === '/api/daily') return daily(req, env, url);
     const room = path.match(/^\/api\/room\/([A-Z]{4})$/); if (room) return json(await env.ROOM.get(env.ROOM.idFromName(room[1])).info());
     const ws = path.match(/^\/ws\/([A-Z]{4})$/); if (ws) return env.ROOM.get(env.ROOM.idFromName(ws[1])).fetch(req);
     return env.ASSETS.fetch(req);
   },
 };
+
+// The daily challenge: one leaderboard a day, kept for a week. The day changes at midnight in Toronto.
+const today = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(t);
+async function daily(req, env, url) {
+  const day = today(), board = env.ROOM.get(env.ROOM.idFromName('daily:' + day)), id = (req.headers.get('x-id') || '').slice(0, 40);
+  if (req.method === 'GET') return json({ day, ...(await board.board(id)) }); if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  const txt = await req.text(); let m; try { m = txt.length < 600 && JSON.parse(txt); } catch { /* not ours */ } const n = (v, top) => Number.isFinite(v) && v >= 0 && v <= top;
+  if (!m || !/^[a-z0-9]{8,40}$/.test(id) || !n(m.kills, 4000) || !n(m.t, 2000) || !n(m.score, m.kills * 10 + 2500 + 500 + (m.win ? 15400 : 0))) return json({ error: 'bad' }, 400);
+  if (m.day !== day) return json({ error: 'over', day }, 409); // it was started yesterday
+  return json({ day, ...(await board.score(id, String(m.name || '').replace(/[<>\n\r]/g, '').trim().slice(0, 12) || 'Player', Math.round(m.score), Math.round(m.t), m.win ? 1 : 0, Math.round(m.kills))) });
+}
 
 export class Room extends DurableObject {
   async open(code, key) {
@@ -26,6 +38,15 @@ export class Room extends DurableObject {
     await this.ctx.storage.put('meta', { code, key, at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 24 * 3600e3); return true;
   }
   async info() { return (await this.ctx.storage.get('meta')) ? { ok: true, tv: this.ctx.getWebSockets('tv').length > 0, phones: this.ctx.getWebSockets('phone').length } : { ok: false }; }
+  table() { this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, name TEXT, score INTEGER, t INTEGER, win INTEGER, kills INTEGER, at INTEGER)'); return this.ctx.storage.sql; }
+  async board(id) { // ids never leave the server, each phone only learns which line is its own
+    const q = this.table(), top = q.exec('SELECT id, name, score, t, win, kills FROM scores ORDER BY score DESC, at LIMIT 50').toArray().map(({ id: i, ...r }) => (i === id ? { ...r, me: 1 } : r)), all = q.exec('SELECT COUNT(*) AS n FROM scores').one().n, mine = q.exec('SELECT score, at FROM scores WHERE id = ?', id).toArray()[0];
+    return { top, all, best: mine?.score ?? null, rank: mine ? q.exec('SELECT COUNT(*) AS n FROM scores WHERE score > ? OR (score = ? AND at < ?)', mine.score, mine.score, mine.at).one().n + 1 : null };
+  }
+  async score(id, name, score, t, win, kills) {
+    const q = this.table(), old = q.exec('SELECT score FROM scores WHERE id = ?', id).toArray()[0]; if (!old && q.exec('SELECT COUNT(*) AS n FROM scores').one().n >= 5000) return this.board(id);
+    if (!old || score > old.score) q.exec('INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?, ?, ?, ?)', id, name, score, t, win, kills, Date.now()); if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + 8 * 86400e3); return this.board(id);
+  }
   async alarm() { if (this.ctx.getWebSockets().length) return this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3); await this.ctx.storage.deleteAll(); }
 
   async fetch(req) {
