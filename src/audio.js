@@ -1,6 +1,7 @@
 import { TYPES, RACES } from './races.js';
 // Music is made on the spot: a synthwave loop that heats up with the battle. Voices, weapons, deaths and explosions are
 // recordings in public/snd, one pack per race, made by tools/make_sounds.py.
+export const packsOf = (players) => [...new Set(players.flatMap((p) => { const id = RACES[p.race].id; return p.hv ? [id, id + '2'] : [id]; }))];
 export class Sound {
   constructor() { this.heat = 0; this.music = true; this.last = {}; this.vol = 0.8; }
   start() { if (this.ac) { this.ac.resume?.(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const a = (this.ac = new C()); this.out = a.createDynamicsCompressor(); this.out.threshold.value = -16; this.out.ratio.value = 5; this.master = a.createGain(); this.master.gain.value = this.vol; this.out.connect(this.master).connect(a.destination); this.mg = a.createGain(); this.mg.gain.value = 0.34; this.mg.connect(this.out); this.sg = a.createGain(); this.sg.gain.value = 0.75; this.sg.connect(this.out);
@@ -18,6 +19,7 @@ export class Sound {
     await Promise.all([...this.want].map(async (k) => { if (this.packs[k] || !this.idx[k]) return; this.packs[k] = 'loading'; try { const b = await fetch(`/snd/${k}.mp3`).then((r) => r.arrayBuffer()); const low = this.want.size > 7 && window.OfflineAudioContext, dec = low ? new OfflineAudioContext(1, 1, 24000) : this.ac; const a = await new Promise((ok, no) => dec.decodeAudioData(b, ok, no)); /* many races: keep them at half size in memory */ if (this.packs[k]) this.packs[k] = a; } catch { delete this.packs[k]; } }));
   }
   clip(pack, key, { gain = 1, pan = 0, rate = 1, group = 'fx', max = 6, gap = 0.05, cut } = {}) {
+    if (key[0] === 'i' || key[0] === 'j') pack += '2'; // the second and third heroes have a pack of their own
     const a = this.ac, b = this.packs?.[pack], at = this.idx?.[pack]?.[key]; if (!a || a.state !== 'running' || !(b instanceof AudioBuffer) || !at || gain < 0.03) return false; const t = a.currentTime, id = pack + key; this.live ||= {}; const g = (this.live[group] ||= new Set()); if (cut) for (const s of g) { try { s.stop(); } catch { /* ended */ } } else if (g.size >= max || t - (this.last[id] ?? -9) < gap) return false; this.last[id] = t;
     const s = a.createBufferSource(), v = a.createGain(); s.buffer = b; s.playbackRate.value = rate; v.gain.value = gain; s.connect(v); if (pan && a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); v.connect(p).connect(this.sg); } else v.connect(this.sg); s.start(t, at[0], at[1] + 0.04); g.add(s); s.onended = () => g.delete(s); return true;
   }
@@ -28,7 +30,7 @@ export class Sound {
     if (kind === 'gun') { const q = this.live?.gun?.size || 0; this.clip(RACES[u.race].id, u.key + 'g', { gain: g * (0.3 + 0.1 * u.w) * (1 - q * 0.045), pan, rate: r, group: 'gun', max: 12, gap: 0.075 }); const t = this.ac.currentTime; if (this.barks && t > (this.barkAt ?? t + 3)) { this.barkAt = t + 4 + Math.random() * 5; this.clip(RACES[u.race].id, u.key + 'a', { gain: g * 0.9, pan, group: 'bark', max: 1 }); } this.barkAt ??= t + 3; }
     else if (kind === 'die') this.clip(RACES[u.race].id, u.key + 'd', { gain: g * (0.42 + 0.1 * u.w), pan, rate: r, group: u.hero ? 'down' : 'die', max: 5, gap: 0.16 }); else if (kind === 'hit') this.clip('fx', 'bhit' + (Math.random() * 2 | 0), { gain: g * 0.34, pan, rate: r, group: 'hit', max: 3, gap: 0.14 });
     else if (kind === 'boom') this.clip('fx', k > 1 ? 'boom' + (Math.random() * 2 | 0) : 'boom2', { gain: g * (k > 1 ? 0.9 : 0.5), pan, rate: r, group: 'boom', max: 4, gap: 0.08 }); else if (kind === 'down') this.clip('fx', 'down', { gain: 0.35 + g * 0.75, pan, rate: r, group: 'down', max: 3 }); else if (kind === 'bunker') this.clip('fx', k, { gain: g * 0.55, pan, rate: r, group: 'bunker', max: 4, gap: 0.12 });
-    else if (kind === 'hpow') { this.clip(RACES[k].id, 'p', { gain: 0.2 + g * 0.55, pan, rate: 1.3, group: 'power', max: 3 }); this.clip(RACES[k].id, 'hu', { gain: 0.3 + g * 0.85, pan, group: 'heroes', max: 2, gap: 2 }); }
+    else if (kind === 'hpow') { const u2 = TYPES[k]; k = u2.race; this.clip(RACES[k].id, 'p', { gain: 0.2 + g * 0.55, pan, rate: 1.3, group: 'power', max: 3 }); this.clip(RACES[k].id, u2.key + 'u', { gain: 0.3 + g * 0.85, pan, group: 'heroes', max: 2, gap: 2 }); }
     else if (kind === 'power') { this.clip(RACES[k].id, 'p', { gain: 0.25 + g * 0.8, pan, group: 'power', max: 3 }); if (RACES[k].id === 'atom') this.clip('fx', 'nuke', { gain: 1, pan: pan / 2, group: 'power', max: 4 }); }
   }
   sfx(k, p = 0) { const a = this.ac; if (!a || a.state !== 'running') return; const t = a.currentTime, gap = { shot: 0.07, hit: 0.09, boom: 0.09, zap: 0.1 }[k] || 0.03; if (t - (this.last[k] || 0) < gap) return; this.last[k] = t; const S = this.sg, r = 0.9 + Math.random() * 0.2;

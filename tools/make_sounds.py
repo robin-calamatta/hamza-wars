@@ -4,7 +4,7 @@ Needs: pip install "sherpa-onnx==1.13.8" soundfile scipy, ffmpeg, and the kokoro
 https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models .   Run: python3 tools/make_sounds.py MODEL_DIR [race ...]"""
 import sys, os, json, zlib, tempfile, subprocess, re, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
-sys.path.insert(0, os.path.dirname(__file__)); from cast import CAST, HEROES, M, F, CRIES, MAYDAY, MACHINES
+sys.path.insert(0, os.path.dirname(__file__)); from cast import CAST, HEROES, HEROES2, M, F, CRIES, MAYDAY, MACHINES
 SR = 44100; OUT = os.path.join(os.path.dirname(__file__), '../public/snd'); os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1)
 def T(d): return np.arange(int(SR * d)) / SR
@@ -131,7 +131,7 @@ def death(race, who, body, w, cry): # cry: the spoken part, already treated, or 
 def load_tts(d, only=()):
     import sherpa_onnx as so
     if not d.endswith('/'): d += '/'
-    base = np.fromfile(d + 'voices.bin', dtype=np.float32).reshape(-1, 510, 256); people = [(r, i, u[0]) for r, l in CAST.items() for i, u in [*enumerate(l), ('h', HEROES[r])] if isinstance(u[0], str) and (not only or r in only)]; ids = {**M, **F}; packs = []
+    base = np.fromfile(d + 'voices.bin', dtype=np.float32).reshape(-1, 510, 256); people = [(r, i, u[0]) for r, l in CAST.items() for i, u in [*enumerate(l), ('h', HEROES[r]), ('i', HEROES2[r][0]), ('j', HEROES2[r][1])] if isinstance(u[0], str) and (not only or r in only)]; ids = {**M, **F}; packs = []
     for s in range(0, len(people), 54): # blended actors, 54 to a file
         v = base.copy(); mp = {}
         for n, (r, i, spec) in enumerate(people[s:s + 54]): who, w = spec.split()[0].split(':'); a, b = who.split('+'); w = float(w); v[n] = base[ids[a]] * w + base[ids[b]] * (1 - w); mp[(r, i)] = n
@@ -156,8 +156,8 @@ if __name__ == '__main__':
     src = open(os.path.join(os.path.dirname(__file__), '../src/races.js')).read(); weights = [float(m) for m in re.findall(r"^\s+\['[^']+', '[MRF]', ([\d.]+),", src, re.M)]; assert len(weights) == 250; bodies = re.findall(r"^\s+\['[^']+', '[MRF]', [\d.]+, '\w+', '(\w+)'", src, re.M); assert len(bodies) == 250; hb = dict(re.findall(r"^  (\w+): \['(?:[^'\\]|\\.)+', '[MRF]', '\w+', '(\w+)'", src, re.M)); assert len(hb) == 25; cn = 0; order = list(re.findall(r"\{ id: '(\w+)', name", src))
     for ri, race in enumerate(order):
         if only and race not in only: continue
-        clips = []
-        for i, (who, gun, lines) in enumerate(CAST[race]):
+        clips = []; extra = [] # extra: the second and third heroes get a small pack of their own, race + '2'
+        for i, (who, gun, lines) in enumerate(CAST[race] if not os.environ.get('NEW_HEROES') else []):
             seed = zlib.crc32(f'{race}{i}'.encode()); rng = np.random.default_rng(seed)
             for j, k in enumerate('sma'):
                 if lines: _, sp, size = who.split(); sp, size = float(sp), float(size); x, sr = tts(race, i, lines[j], sp / size ** .8); x = trim(x, sr); 
@@ -169,12 +169,16 @@ if __name__ == '__main__':
             if lines: pool = MAYDAY if body in MACHINES else CRIES; x, sr = tts(race, i, pool[(ri * 5 + i * 7) % len(pool)], 1.12 * sp / size ** .8); cry = rate(resample_poly(trim(x, sr), 147, 80), size); cry = hp((lambda q: q)(FX[race](cry) if race not in ('chrono',) else SMALL(cry)), 70)[:int(1.15 * SR)]; cry[-4000:] *= np.linspace(1, 0, 4000)
             clips.append((f'{i}d', fade(death(race, who, body, w, cry))))
             clips.append((f'{i}g', weapon(gun, weights[ri * 10 + i], (seed % 997) / 997)))
-        spec, gun, lines = HEROES[race]; rng = np.random.default_rng(700 + ri); _, sp, size = spec.split(); sp, size = float(sp), float(size)
-        for j, k in enumerate('smau'):
-            x, sr = tts(race, 'h', lines[j], sp / size ** .8); x = trim(x, sr); 
-            if dry: sf.write(f'{dry}/{race}h{k}.wav', x, sr)
-            x = rate(resample_poly(x, 147, 80), size); clips.append((f'h{k}', fade(level(hp(FX[race](x), 70), .19))))
-        x, sr = tts(race, 'h', ['I will return.', 'This is not the end!', 'Remember my name.', 'I was... magnificent.', 'You only delay me.'][ri % 5], sp / size ** .8); cry = SMALL(rate(resample_poly(trim(x, sr), 147, 80), size)); clips.append(('hd', fade(level(mix((0, norm(cry)), (len(cry) / SR * .7, norm(HALL(blast(3, .7, .8, 1.5))) * .8)), .18)))); clips.append(('hg', weapon(gun, 2.5, (ri * 53 % 100) / 100)))
+        for hi, (H, (spec, gun, lines)) in enumerate(zip('hij', [HEROES[race], *HEROES2[race]])):
+            if os.environ.get('NEW_HEROES') and not hi: continue
+            rng = np.random.default_rng(700 + ri + 50 * hi); _, sp, size = spec.split(); sp, size = float(sp), float(size)
+            for j, k in enumerate('smau'):
+                x, sr = tts(race, H, lines[j], sp / size ** .8); x = trim(x, sr); 
+                if dry: sf.write(f'{dry}/{race}{H}{k}.wav', x, sr)
+                x = rate(resample_poly(x, 147, 80), size); (extra if hi else clips).append((f'{H}{k}', fade(level(hp(FX[race](x), 70), .19))))
+            x, sr = tts(race, H, ['I will return.', 'This is not the end!', 'Remember my name.', 'I was... magnificent.', 'You only delay me.'][(ri + hi) % 5], sp / size ** .8); cry = SMALL(rate(resample_poly(trim(x, sr), 147, 80), size)); (extra if hi else clips).append((H + 'd', fade(level(mix((0, norm(cry)), (len(cry) / SR * .7, norm(HALL(blast(3, .7, .8, 1.5))) * .8)), .18)))); (extra if hi else clips).append((H + 'g', weapon(gun, 2.5, ((ri + hi * 7) * 53 % 100) / 100)))
+        js[race + '2'] = write(race + '2', extra)
+        if os.environ.get('NEW_HEROES'): json.dump(js, open(OUT + '/index.json', 'w'), separators=(',', ':')); print(race + '2', flush=True); continue
         rng = np.random.default_rng(900 + ri); big = weapon(CAST[race][9][1], 4, (ri * 37 % 100) / 100); clips.append(('p', fade(norm(mix((0, whoosh(.5, 120, 1800) * .5), (.3, HALL(rate(big, .6))), (.3, blast(3, .6, .7, 1.7) * .7)), .95))))
         js[race] = write(race, clips); json.dump(js, open(OUT + '/index.json', 'w'), separators=(',', ':')); print(race, round(sum(len(c[1]) for c in clips) / SR, 1), 's', flush=True)
     if not only or 'fx' in only:

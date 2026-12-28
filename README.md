@@ -10,7 +10,7 @@ A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft 
 - **Play with friends**, each on their own phone. One phone starts the game and sends a link. No TV needed
 - **Host on a TV**: the TV is the battlefield and every phone is a commander
 
-- 25 races, each with its own bunker, power, hero and ten levels of unit (250 units, 25 heroes)
+- 25 races, each with its own bunker, power, ten levels of unit and three heroes to choose from (250 units, 75 heroes, 75 different abilities)
 - 18 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
 - Pick one of three upgrade cards at every level (25 cards, a different army every match)

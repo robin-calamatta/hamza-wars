@@ -373,7 +373,63 @@ export const HEROES = {
   chitin: ['Broodlord Ix', 'R', 'burn', 'bug', { s: 1.35, x: ['shell', 'antlers', 'spout', 'scythes'] }, ['nova', 'Acid Nova', 'Bursts acid that keeps on burning.']],
 };
 
-// Types 0 to 249 are the units, ten to a race. 250 and up are the heroes. key is what their sounds are filed under.
+// The second and third hero of every race, in the same form.
+export const HEROES2 = {
+  atom: [['Half-Life Harriet', 'F', 'snipe', 'hum', { h: 'mask', w: 'longrifle', x: ['wings3', 'pack', 'scarf'], fly: 1 }, ['halve', 'Half-Life', 'Cuts the health of the eight toughest enemies nearby in half.']],
+    ['Geiger the Good Boy', 'M', 'swift', 'beast', { h: 'mask', s: 1.2, x: ['plates', 'tailspike', 'spikes'] }, ['firetrail', 'Walkies', 'Bolts through the enemy and leaves a trail of fire.']]],
+  grave: [['Gravedigger Moe', 'M', 'slow', 'hum', { h: 'hood', w: 'hammer', b: 1.6, lean: 0.2, x: ['pack', 'cape', 'pads'] }, ['bury', 'Bury Alive', 'Puts the seven nearest enemies in the ground for a while.']],
+    ['The Last Banshee', 'F', 'shock', 'ghost', { h: 'skull', s: 1.15, x: ['hair', 'orbit'] }, ['wail', 'Death Wail', 'Everyone who hears it turns and runs.']]],
+  drak: [['Ember Matriarch', 'F', 'burn', 'dragon', { s: 1.1, x: ['crown'] }, ['brood', 'Hatchlings', 'Three hatchlings two levels above your troops fight for her.']],
+    ['Scalebreaker Ondo', 'M', 'knock', 'hum', { h: 'brute', w: 'hammer', b: 1.8, x: ['tail', 'pads', 'core'] }, ['quake', 'Earthbreaker', 'Hits everyone on the ground around him and knocks them flat.']]],
+  hex: [['Major Malfunction', 'M', 'shock', 'mech', { w: 'cannon', x: ['core', 'coil'] }, ['overclock', 'Overclock', 'Troops nearby attack twice as fast.']],
+    ['Nettle', 'R', 'snipe', 'hum', { h: 'visor', w: 'longrifle', x: ['tanks', 'orbit', 'scarf'] }, ['missiles', 'Missile Lock', 'Twelve homing missiles. They really hate flyers.']]],
+  saint: [['Sister Static', 'R', 'chain', 'hum', { h: 'coil', w: 'staff', b: 1.1, x: ['robe', 'halo', 'coils'] }, ['judge', 'Judgement', 'One enormous strike on the toughest enemy nearby.']],
+    ['Brother Bastion', 'M', 'tough', 'hum', { h: 'helm', w: 'hammer', b: 1.7, x: ['shield', 'pads', 'banners'] }, ['sanctum', 'Not Today', 'For five seconds, nobody beside him can die.']]],
+  gutter: [['Tilly Two-Wrench', 'R', 'splash', 'hum', { h: 'phones', w: 'rockets', b: 1.05, x: ['pack', 'pipes', 'scarf'] }, ['turret', 'Junk Turret', 'Bolts together a big gun that guards the spot.']],
+    ['Big Magnet Bob', 'M', 'knock', 'hum', { h: 'saw', w: 'magnets', b: 1.8, x: ['pads', 'tanks'] }, ['yoink', 'Yoink', 'Pulls ten enemies from far away right to his feet.']]],
+  shogun: [['Old Master Ame', 'R', 'snipe', 'hum', { h: 'wrap', w: 'bow', b: 1.05, x: ['robe', 'banners'] }, ['arrows', 'Rain of Arrows', 'Arrows darken the sky over the three thickest crowds.']],
+    ['Oni Taro', 'M', 'rage', 'hum', { h: 'kabuto', w: 'greatblade', b: 1.9, x: ['spikes', 'pads', 'skirt'] }, ['duel', 'Duel', 'Drags the enemy hero, or the toughest enemy, to him and strikes.']]],
+  nomad: [['Dune Queen Zaza', 'M', 'swift', 'centaur', { h: 'visor', w: 'spear', x: ['cape', 'pads', 'banners'] }, ['gallop', 'Full Gallop', 'Your whole army, wherever it is, moves much faster.']],
+    ['Wrench Halloran', 'R', 'burn', 'hum', { h: 'cap', w: 'flamer', b: 1.35, x: ['tanks', 'pads', 'gear'] }, ['mines', 'Minefield', 'Scatters eight mines. They wait.']]],
+  circus: [['The Great Fumblini', 'R', 'dodge', 'hum', { h: 'tophat', w: 'cards', x: ['cape', 'collar', 'smoke'] }, ['shrink', 'Abracadabra', 'Turns six enemies back into level 1 troops.']],
+    ['Strongwoman Olga', 'M', 'knock', 'hum', { h: 'cap', w: 'fists', b: 2, x: ['ruff', 'pads', 'skirt'] }, ['toss', 'Heave Ho', 'Throws the eight nearest enemies a very long way.']]],
+  deep: [['Siren Maris', 'R', 'leech', 'ghost', { h: 'crown', s: 1.1, x: ['hair', 'staff'] }, ['lure', 'Siren Song', 'Enemies drop everything and walk towards her.']],
+    ['Old Barnacle', 'M', 'tough', 'turtle', { s: 1.3 }, ['tsunami', 'Big Wave', 'A wave rolls out at the nearest enemy bunker, carrying everyone along.']]],
+  volt: [['Dr Ohm', 'R', 'chain', 'hum', { h: 'coil', w: 'orb', b: 1.1, x: ['robe', 'coils', 'collar'] }, ['tesla', 'Tesla Coils', 'Three coils that zap whoever comes near.']],
+    ['Static Sam', 'M', 'swift', 'hum', { h: 'visor', w: 'blades', x: ['scarf', 'skates', 'bolt', 'wires'] }, ['blink', 'Blink', 'Flickers between nine enemies and hits every one.']]],
+  glass: [['Lady Prism', 'R', 'chain', 'hum', { h: 'void', w: 'orb', x: ['robe', 'orbit', 'halo', 'collar'] }, ['reflect', 'Mirror Shield', 'Troops nearby send most of the damage back.']],
+    ['Shard', 'M', 'dodge', 'golem', { x: ['glass', 'shards'] }, ['shatter', 'Shatter', 'Bursts into splinters. Hurts him, and hurts them a lot more.']]],
+  rust: [['Uncle Oxide', 'R', 'burn', 'hum', { h: 'mask', w: 'flamer', b: 1.5, x: ['tanks', 'pipes', 'cape'] }, ['corrode', 'Corrode', 'Enemies nearby fall apart and take half as much damage again.']],
+    ['Scrapwing', 'F', 'swift', 'bird', { s: 1.4, x: ['gear'] }, ['scavenge', 'Scavenge', 'Turns the recently dead into repairs for your bunker.']]],
+  cryo: [['Yeti Bjorn', 'M', 'knock', 'golem', { x: ['ice'] }, ['iceblock', 'Come At Me', 'Freezes himself nearly unbreakable while every enemy nearby attacks him.']],
+    ['Frostbite Fiona', 'F', 'slow', 'hum', { h: 'phones', w: 'pistols', x: ['wings', 'scarf', 'ice'], fly: 1 }, ['blizzard', 'Blizzard', 'A snowstorm follows her, biting and slowing.']]],
+  bass: [['Mezzo Forte', 'F', 'heal', 'hum', { h: 'phones', w: 'staff', x: ['wings', 'skirt', 'halo'], fly: 1 }, ['lullaby', 'Lullaby', 'Sends enemies nearby to sleep until something hits them.']],
+    ['Grandmaster Skratch', 'M', 'shock', 'hum', { h: 'tv', w: 'deck', b: 1.3, x: ['speakers', 'scarf', 'pads'] }, ['sendback', 'Return To Sender', 'Seven enemies are suddenly back at their own bunker.']]],
+  pyre: [['Sister Soot', 'R', 'splash', 'hum', { h: 'hood', w: 'torch', b: 1.05, x: ['robe', 'smoke', 'orbit'] }, ['star', 'Falling Star', 'One huge fireball on the thickest crowd in sight.']],
+    ['Ashwalker', 'M', 'burn', 'hum', { h: 'flame', w: 'greatblade', b: 1.4, x: ['wings', 'core', 'pads'] }, ['phoenix', 'Phoenix', 'If he falls in the next 15 seconds, he rises again in a blast.']]],
+  null: [['The Unblinking', 'R', 'snipe', 'ghost', { h: 'eye', s: 1.15, x: ['orbit', 'staff'] }, ['forget', 'Forget', 'Wipes the charged powers of every enemy nearby and fills yours.']],
+    ['Hollow King', 'M', 'leech', 'hum', { h: 'crown', w: 'scythe', b: 1.4, x: ['cape', 'robe', 'pads'] }, ['doom', 'Doom', 'Marks nine enemies. Five seconds later they burst.']]],
+  ghost: [['Kernel Panic', 'R', 'shock', 'hum', { h: 'tv', w: 'pistols', b: 1.1, x: ['cubes', 'wires', 'orbit'] }, ['copy', 'Copy, Paste', 'Doubles your seven best troops nearby for a while.']],
+    ['Miss Firewall', 'M', 'tough', 'hum', { h: 'visor', w: 'sword', b: 1.3, x: ['shield', 'cubes', 'cape'] }, ['firewall', 'Firewall', 'A burning ring nobody gets through for seven seconds.']]],
+  spore: [['Puffcap Pete', 'R', 'slow', 'hum', { h: 'cap2', w: 'cannon', b: 1.3, x: ['pack', 'smoke'] }, ['dizzy', 'Dizzy Spores', 'Enemies nearby see double and miss most of their hits.']],
+    ['Thornmother', 'M', 'knock', 'golem', { x: ['caps', 'spikes'] }, ['roots', 'Strangleroot', 'Roots hold and squeeze everyone nearby.']]],
+  mirage: [['Lady Luck', 'R', 'dodge', 'hum', { h: 'slot', w: 'cards', x: ['skirt', 'cape', 'halo'] }, ['dice', 'Roll The Dice', 'Something big happens. Even she does not know what.']],
+    ['The Smoke Twin', 'M', 'leap', 'hum', { h: 'hood', w: 'knives', x: ['smoke', 'scarf', 'cape'] }, ['smoke', 'Smokescreen', 'Troops nearby can not be seen or shot at for six seconds.']]],
+  chrono: [['Granny Paradox', 'R', 'slow', 'hum', { h: 'phones', w: 'cane', b: 1.05, x: ['robe', 'gear', 'orbit'] }, ['timestop', 'Time Stop', 'Every enemy on the whole map stands still for two seconds.']],
+    ['Tick', 'M', 'swift', 'hum', { h: 'cube', w: 'rapier', x: ['gear', 'skates', 'scarf'] }, ['forward', 'Fast Forward', 'Your bunker makes the next twelve seconds of troops right now.']]],
+  blood: [['Nurse Needles', 'R', 'heal', 'hum', { h: 'mask', w: 'pistols', b: 1.05, x: ['skirt', 'tanks', 'wires'] }, ['overdose', 'Overdose', 'Troops nearby hit three times as hard, but it costs them health.']],
+    ['Big Stitches', 'M', 'regen', 'hum', { h: 'brute', w: 'claws', b: 2.1, lean: 0.25, x: ['wires', 'ribs', 'spikes'] }, ['stitch', 'Stitch Together', 'Sews up to eight small troops into one giant.']]],
+  vanta: [['Madame Crimson', 'R', 'leech', 'hum', { h: 'pale', w: 'orb', x: ['skirt', 'collar', 'batwings', 'hair'] }, ['bats', 'Cloud of Bats', 'Becomes a swarm of bats: hard to hurt, fast, and hungry.']],
+    ['Baron Nocturne', 'F', 'swift', 'dragon', { bat: 1, s: 1.05 }, ['eclipse', 'Eclipse', 'The two nearest enemy bunkers stop shooting for ten seconds.']]],
+  howl: [['Old Greyback', 'M', 'tough', 'beast', { h: 'wolf', s: 1.35, x: ['mane', 'spikes', 'plates'] }, ['hunt', 'The Hunt', 'Troops nearby leap across the field onto their prey.']],
+    ['Moonsinger', 'R', 'heal', 'hum', { h: 'wolf', w: 'staff', b: 1.15, x: ['robe', 'mane', 'moon', 'halo'] }, ['moonlight', 'Moonlight', 'Heals your whole army and mends your bunker a little.']]],
+  chitin: [['Skitterqueen', 'M', 'swift', 'spider', { s: 1.2, h: 'crown', x: ['spikes'] }, ['web', 'Web', 'Spins a huge web. Whoever walks in gets stuck.']],
+    ['Goliath Husk', 'M', 'tough', 'bug', { s: 1.55, x: ['shell', 'antlers', 'spikes'] }, ['burrow', 'Burrow', 'Digs under the field with nearby troops and comes up beside the closest enemy bunker.']]],
+};
+export const heroOf = (race, v = 0) => (v ? HEROES2[RACES[race].id][v - 1] : HEROES[RACES[race].id]);
+export const heroType = (race, v = 0) => HERO0 + RACES.length * (v || 0) + race;
+
+// Types 0 to 249 are the units, ten to a race. 250 and up are the heroes: the first of every race, then the seconds, then the thirds. key is what their sounds are filed under.
 export const HERO0 = RACES.length * LEVELS;
 export const TYPES = [...RACES.flatMap((r, ri) => r.units.map((u, ti) => ({ race: ri, tier: ti, key: ti, name: u[0], role: u[1], w: u[2], trait: u[3], body: u[4], o: u[5] }))),
-  ...RACES.map((r, ri) => { const h = HEROES[r.id]; return { race: ri, tier: 0, key: 'h', hero: 1, name: h[0], role: h[1], w: 2.5, trait: h[2], body: h[3], o: h[4], ability: h[5] }; })];
+  ...[0, 1, 2].flatMap((v) => RACES.map((r, ri) => { const h = heroOf(ri, v); return { race: ri, tier: 0, key: 'hij'[v], hv: v, hero: 1, name: h[0], role: h[1], w: 2.5, trait: h[2], body: h[3], o: h[4], ability: h[5] }; }))];

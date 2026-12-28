@@ -1,5 +1,5 @@
 // Bits of interface shared by the TV and the phone.
-import { RACES, COLORS, LEVELS, HEROES, SIDE, TEAMS } from './races.js';
+import { RACES, COLORS, LEVELS, heroOf, SIDE, TEAMS } from './races.js';
 import { T, CELL, blocks, trainAt, wet, floodAt, isLow, RING } from './maps.js';
 import { BOSSES, CARDS } from './extras.js'; import { GATE_COL, gateCol } from './stage.js'; import qrcode from 'qrcode-generator';
 export const $ = (s, r = document) => r.querySelector(s);
@@ -51,11 +51,11 @@ export function podium(res, me) {
   <table><thead><tr><th></th><th>Player</th><th>Race</th><th>Level</th><th>Kills</th><th>Bunkers</th><th>Lasted</th><th class="awc">Award</th></tr></thead><tbody>${res.b.map((b, i) => `<tr class="${b.id === me ? 'me' : ''}" style="${colVars(b.col)}"><td>${i + 1}</td><td><i class="dot"></i>${tm(b)}${esc(b.name)}</td><td>${esc(RACES[b.race].name)}</td><td>${b.tier + 1}</td><td>${b.kills}</td><td>${b.out}</td><td>${clock(b.t)}</td><td class="awc">${b.aw ? `<b>${esc(b.aw[0])}</b> <span>${esc(b.aw[1])}</span>` : ''}</td></tr>`).join('')}</tbody></table><ul class="aws">${res.b.filter((b) => b.aw).sort((a, b) => (b.id === me) - (a.id === me)).map((b) => `<li style="${colVars(b.col)}" class="${b.id === me ? 'me' : ''}"><b>${esc(b.aw[0])}</b><em>${b.id === me ? 'You' : esc(b.name)}</em><span>${esc(b.aw[1])}</span></li>`).join('')}</ul></div>`;
 }
 export function newsText(e, setup, mode) { // turns an event into a line for the feed, or nothing
-  const n = (i) => setup.players[i]?.name || '?', r = (i) => RACES[setup.players[i].race]; const [k, a, b] = e;
+  const n = (i) => setup.players[i]?.name || '?', r = (i) => RACES[setup.players[i].race], hr = (i) => heroOf(setup.players[i].race, setup.players[i].hv); const [k, a, b] = e;
   if (k === 'down') return { t: b >= 0 ? `${n(b)} destroyed ${n(a)}` : `${n(a)} is out`, c: setup.players[b >= 0 ? b : a].col, big: 1 };
   if (k === 'evo') return { t: `${n(a)} reached level ${b + 1}: ${r(a).units[b][0]}`, c: setup.players[a].col };
   if (k === 'pow') return { t: `${n(a)}: ${r(a).power[1]}`, c: setup.players[a].col };
-  if (k === 'hdown') { const h = HEROES[r(a).id][0]; return { t: b >= 0 ? `${n(b)} took down ${h}` : `${h} has fallen`, c: setup.players[b >= 0 ? b : a].col, big: 1 }; } if (k === 'hpow') return { t: `${HEROES[r(a).id][0]}: ${HEROES[r(a).id][5][1]}`, c: setup.players[a].col };
+  if (k === 'hdown') { const h = hr(a)[0]; return { t: b >= 0 ? `${n(b)} took down ${h}` : `${h} has fallen`, c: setup.players[b >= 0 ? b : a].col, big: 1 }; } if (k === 'hpow') return { t: `${hr(a)[0]}: ${hr(a)[5][1]}`, c: setup.players[a].col };
   if (k === 'king') return { t: `Bounty on ${n(a)}: kills count for more`, c: setup.players[a].col }; if (k === 'fusion') return a ? { t: 'Fusion round! New units are two in one', c: 2, big: 1 } : { t: 'Fusion round over', c: 2 };
   if (k === 'sudden') return { t: 'Sudden death! Bunkers are crumbling', c: 0, big: 1 }; if (k === 'core') { const p = setup.players.filter((q) => q.team === a); return p.length ? { t: `${p.length > 1 ? p.map((q) => q.name).join(' + ') : p[0].name} ${p.length > 1 ? 'hold' : 'holds'} the core`, c: p[0].col } : null; }
   if (k === 'boss') { const q = BOSSES[e[3]], p = b >= 0 ? setup.players[b] : null; return a === 'wake' ? { t: `${q[0]} is waking up in the middle`, c: 0, big: 1 } : a === 'up' ? { t: `${q[0]}: ${q[1]}`, c: 0, big: 1 } : a === 'own' ? { t: `${p.name} won over ${q[0]}!`, c: p.col, big: 1 } : a === 'dead' ? { t: p ? `${p.name} took down ${q[0]}` : `${q[0]} is down`, c: p ? p.col : 8 } : { t: `${q[0]} went back to sleep`, c: 8 }; }
