@@ -15,6 +15,7 @@ A cyberpunk bunker war for up to 20 players, in the spirit of the old StarCraft 
 - Heroes earn their own levels, ten of them, by being where the fighting is
 - In teams, a Help button calls everyone, computer team mates included. When a bunker falls, its troops join the team, the hero fights on, and holding the ruins for 20 seconds brings it back once
 - Chat in the lobby, in battle and on the results screen, to everyone or to your team only
+- **How to play**: a practice battle that teaches by doing, a tour of the menu, and a guide to look things up in. In the lobby, the battle menu and on the front page
 - 18 maps that grow with the number of bunkers, with a big open arena in the middle of each
 - Box-select squads, send them anywhere, or hit **MASS** and throw everything at one bunker
 - Pick one of three upgrade cards at every level (25 cards, a different army every match)
@@ -81,6 +82,7 @@ starts or comes back online. It never interrupts a battle.
 | `src/host.js` | Lobby and match flow, for the TV and for a phone that hosts |
 | `src/tv.js`, `src/play.js`, `src/home.js` | The three screens |
 | `src/update.js`, `scripts/build.mjs` | Version stamp and self-updating |
+| `src/learn.js` | How to play: the guide, the menu tour and the practice battle's captions |
 | `src/audio.js` | Music, and playing the recorded sounds |
 | `public/snd` | One sound pack per race: voices, weapons, deaths and power |
 | `tools/cast.py`, `tools/make_sounds.py` | Who voices each unit, what they say, and how every sound is made |

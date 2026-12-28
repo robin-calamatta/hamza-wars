@@ -28,6 +28,7 @@ const NEW = new Set(Object.values(HEROES2).flat().map((h) => h[5][0]).filter((id
 const XT = ['und', 'oc', 'ha', 'fe', 'rf', 'vu', 'zz', 'bl', 'rt', 'iv', 'inv', 'doom', 'od', 'ph']; // passing effects: can't die, attacks fast, moves fast, scared or lured, reflects, takes more, asleep, misses, rooted, unseen, nearly unbreakable, doomed, overdosed, will rise again
 
 export const BOSS_TG = -100, BOSS_FIRST = 75, BOSS_WILD = 75, BOSS_OWN = 60; // the boss is a target of its own, with a number no bunker has
+export const HOME_R = 15; // how close to a bunker counts as home
 const HERO_BACK = 28, HERO_EVERY = 22; // seconds to come back from the dead (plus 1.5 a level), and between uses of the ability
 const grow = (b) => [1.13 ** b.hlv, 1.1 ** b.hlv]; // what a hero gains with every level of its own
 export const HEVO = [0, 14, 36, 68, 112, 170, 245, 340, 460, 610]; // hero experience for each level, earned from every enemy that falls near the hero
@@ -255,7 +256,7 @@ export class Sim {
 
   strike(u, s, tx, ty, target, mult = 1) { // target: a unit, or { base }
     if (u.bl > 0 && this.R() < 0.65) return; if (u.od > 0) mult *= 3;
-    let d = s.dmg * mult * (u.pw || 1) * (u.fr > 0 ? 2 : 1) * (u.buff > 0 ? 1.5 : 1) * (u.ill ? 0.3 : 1) * (s.trait === 'rage' ? 1 + 0.8 * (1 - u.hp / u.mh) : 1) * (TUNE[s.id] || 1); const c = this.b[u.o].c; if (c.sharp) d *= 1.18; if (c.lucky && this.R() < 0.085) d *= 3; if (c.last && this.b[u.o].hp < this.b[u.o].max * 0.4) d *= 1.4;
+    let d = s.dmg * mult * (u.pw || 1) * (u.fr > 0 ? 2 : 1) * (u.buff > 0 ? 1.5 : 1) * (u.ill ? 0.3 : 1) * (s.trait === 'rage' ? 1 + 0.8 * (1 - u.hp / u.mh) : 1) * (TUNE[s.id] || 1); const c = this.b[u.o].c; if (u.home) d *= 1.25; if (c.sharp) d *= 1.18; if (c.lucky && this.R() < 0.085) d *= 3; if (c.last && this.b[u.o].hp < this.b[u.o].max * 0.4) d *= 1.4;
     if (target.base?.boss) { if (c.vamp) u.hp = Math.min(u.mh, u.hp + d * 0.12); return this.hitBoss(d, u.o); }
     if (target.base) { const b = target.base; this.hitBase(b, d * (s.trait === 'siege' ? 2 : 1) * (s.role === 'M' ? 1.15 : 1) * (c.wreck ? 1.35 : 1), u.o); if (c.vamp) u.hp = Math.min(u.mh, u.hp + d * 0.12); if (s.trait === 'leech') u.hp = Math.min(u.mh, u.hp + d * 0.3); return; }
     const e = STATS[target.k]; d *= EDGE[s.role + e.role] || 1; if (c.cold && this.R() < 0.2) target.slow = Math.max(target.slow, 1.6); if (c.lighter && this.R() < 0.15) { target.burn = 2.5; target.bo = u.o; } if (c.vamp) u.hp = Math.min(u.mh, u.hp + d * 0.12); const o2 = target.o; this.effect(s.trait, target, d, u.o, u); if (target.rf > 0 && u.hp > 0) this.hit(u, d * 0.6, o2, 0); if (s.role === 'M' && this.b[o2].c.spikes && u.hp > 0) this.hit(u, d * 0.22, o2, 0);
@@ -328,6 +329,8 @@ export class Sim {
     if (u.xt) { let on = 0; if (u.od > 0) { u.hp -= u.mh * 0.05 * dt; if (u.hp <= 0) return this.kill(u, -1); } for (const k of XT) if (u[k] > 0) { on = 1; u[k] -= dt; if (k === 'doom' && u.doom <= 0) { const x = u.x, y = u.y, by = u.dby, d = u.dd; this.ev.push(['boom', x, y, 3, 0]); this.hit(u, d * 2, by, 0); this.foes(by, x, y, 3).forEach((q) => this.hit(q, d * 0.5, by, 0)); if (u.hp <= 0) return; } } u.xt = on; }
     if (u.burn > 0) { u.burn -= dt; this.hit(u, (9 + s.hp * 0.02) * dt, u.bo, 0); } if (u.inf > 0) this.hit(u, s.hp * 0.05 * dt, u.io, 0); if (u.hp <= 0) return;
     if (u.fr > 0) { u.fr -= dt; u.hp = Math.min(u.mh, u.hp + u.mh * 0.03 * dt); } if (u.halo > 0) { u.halo -= dt; for (const q of this.foes(u.o, u.x, u.y, u.haloR || 4.5)) { this.hit(q, u.haloD * dt, u.o, 0); if (u.haloS) q.slow = Math.max(q.slow, 0.8); else if (u.haloL) u.hp = Math.min(u.mh, u.hp + u.haloD * dt * 0.6); else { q.burn = 1; q.bo = u.o; } } }
+    // Near a friendly bunker, troops patch themselves up and fight harder.
+    if ((u.hz = (u.hz ?? this.R() * 0.5) - dt) <= 0) { u.hz = 0.5; u.home = 0; if (u.o >= 0 && !this.sudden) for (const q of this.b) if (q.alive && Math.abs(q.x - u.x) < HOME_R && this.ally(u.o, q.i) && Math.hypot(q.x - u.x, q.y - u.y) < HOME_R) { u.home = 1; break; } } if (u.home) u.hp = Math.min(u.mh, u.hp + u.mh * 0.04 * dt);
     if (s.trait === 'regen') u.hp = Math.min(u.mh, u.hp + u.mh * 0.025 * dt);
     let slow = u.slow > 0 ? 0.55 : 1; if (!s.fly) { const c = m.g[this.cell(u.x, u.y)]; if (c === T.ACID || wet(c, this.t)) { slow *= 0.6; if (c !== T.ACID) this.b[u.o].st.swim += dt; this.hit(u, (4 + s.hp * 0.02) * dt, -1, 0); if (u.hp <= 0) return; }
       if (blocks(c, this.t)) { if (c === T.BRIDGE_A || c === T.BRIDGE_B) { this.ev.push(['fall', u.i]); return this.kill(u, -1); } const p = this.free(u.x, u.y); u.x = p[0]; u.y = p[1]; } }
